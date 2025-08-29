@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="es"><head><script>(function(firebaseConfig, initialAuthToken, appId) {
+        window.__firebase_config = firebaseConfig;
+        window.__initial_auth_token = initialAuthToken;
+        window.__app_id = appId;
+            })("\n{\n  \"apiKey\": \"AIzaSyCqyCcs2R2e7AegGjvFAwG98wlamtbHvZY\",\n  \"authDomain\": \"bard-frontend.firebaseapp.com\",\n  \"projectId\": \"bard-frontend\",\n  \"storageBucket\": \"bard-frontend.firebasestorage.app\",\n  \"messagingSenderId\": \"175205271074\",\n  \"appId\": \"1:175205271074:web:2b7bd4d34d33bf38e6ec7b\"\n}\n","eyJhbGciOiJSUzI1NiIsImtpZCI6ImExZWJmY2U1ZjYwZWY5Y2NkMGViNTc3ZmI3ZjkxZGRjODg1MDA0YzAiLCJ0eXAiOiJKV1QifQ.eyJzdWIiOiJmaXJlYmFzZS1hZG1pbnNkay1mYnN2Y0BiYXJkLWZyb250ZW5kLmlhbS5nc2VydmljZWFjY291bnQuY29tIiwiYXVkIjoiaHR0cHM6Ly9pZGVudGl0eXRvb2xraXQuZ29vZ2xlYXBpcy5jb20vZ29vZ2xlLmlkZW50aXR5LmlkZW50aXR5dG9vbGtpdC52MS5JZGVudGl0eVRvb2xraXQiLCJ1aWQiOiIwNDg4MDEyODU3NDA2ODc3MzI1NCIsImlzcyI6ImZpcmViYXNlLWFkbWluc2RrLWZic3ZjQGJhcmQtZnJvbnRlbmQuaWFtLmdzZXJ2aWNlYWNjb3VudC5jb20iLCJjbGFpbXMiOnsiYXBwSWQiOiJjXzE3ZWMxMmJjYTY0NjU5ODVfbWFwZW8uaHRtbC04ODkifSwiZXhwIjoxNzU2NDg5MDE3LCJpYXQiOjE3NTY0ODU0MTcsImFsZyI6IlJTMjU2In0.O7Is2k5Vtp5vN2K1CJ1EWohs37VCyzfYcEAV_NCKOdnouuZxtwdd_WdDDdDaGQc4f9fqz7dZfet2Q8GKd_zT8m_5teA-dqhlDTn-Cw8WpflKoHG-iaa6yxPid0wDU36AxgBaxKzchUVgpEhKYP9ag-Ta-1d3fYzBpclmK_ejugNLsTJDB33PqyqrCtLXkYK_TD2cJVJ__HSsUzpzq7GWw5CJSYJwg6T7190KuKkM-JlhKU3WpIpvQNL46weFPssnianLP8KMERMVr6w6EPqYbhLJVHmqD2luKYhE7G8-aHkVAqSMiNZib87PEkWemQ_oqbMvdaGzceT5nHvuV5Ih0Q","c_17ec12bca6465985_mapeo.html-889")</script><script>(function() {
+  // Ensure this script is executed only once
+  if (window.firebaseAuthBridgeScriptLoaded) {
+    return;
+  }
+  window.firebaseAuthBridgeScriptLoaded = true;
+
+  let nextTokenPromiseId = 0;
+
+  // Stores { resolve, reject } for ongoing token requests
+  const pendingTokenPromises = {};
+
+  // Listen for messages from the Host Application
+  window.addEventListener('message', function(event) {
+
+    const messageData = event.data;
+
+  if (messageData && messageData.type === 'RESOLVE_NEW_FIREBASE_TOKEN') {
+      const { success, token, error, promiseId } = messageData ?? {};
+      if (pendingTokenPromises[promiseId]) {
+        if (success) {
+          pendingTokenPromises[promiseId].resolve(token);
+        } else {
+          pendingTokenPromises[promiseId].reject(new Error(error || 'Token refresh failed from host.'));
+        }
+        delete pendingTokenPromises[promiseId];
+      }
+    }
+  });
+
+  // Expose a function for the Generated App to request a new Firebase token
+  window.requestNewFirebaseToken = function() {
+    const currentPromiseId = nextTokenPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingTokenPromises[currentPromiseId] = { resolve, reject };
+    });
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'REQUEST_NEW_FIREBASE_TOKEN',
+        promiseId: currentPromiseId
+      }, '*');
+    } else {
+      pendingTokenPromises[currentPromiseId].reject(new Error('No parent window to request token from.'));
+      delete pendingTokenPromises[currentPromiseId];
+    }
+    return promise;
+  };
+})();</script><script>
+let realOriginalGetUserMedia = null;
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+  realOriginalGetUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+}
+
+(function() {
+  if (navigator.mediaDevices && navigator.mediaDevices.__proto__) {
+    try {
+      Object.defineProperty(navigator.mediaDevices.__proto__, 'getUserMedia', {
+        get: function() {
+          return undefined; // Or throw an error
+        },
+        configurable: false
+      });
+    } catch (error) {
+      console.error("Error defining prototype getter:", error);
+    }
+  }
+})();
+
+(function() {
+  const pendingMediaResolvers = {};
+  let nextMediaPromiseId = 0;
+
+  function requestMediaPermissions(constraints) {
+    const mediaPromiseId = nextMediaPromiseId++;
+    const promise = new Promise((resolve, reject) => {
+      pendingMediaResolvers[mediaPromiseId] = (granted) => {
+        delete pendingMediaResolvers[mediaPromiseId];
+        resolve(granted);
+      };
+    });
+
+    window.parent.postMessage({
+      type: 'requestMediaPermission',
+      constraints: constraints,
+      promiseId: mediaPromiseId,
+    }, '*');
+
+    return promise;
+  }
+
+  let originalGetUserMedia = realOriginalGetUserMedia;
+
+  function interceptGetUserMedia() {
+    if (navigator.mediaDevices) {
+      Object.defineProperty(navigator.mediaDevices, 'getUserMedia', {
+        value: function(constraints) {
+          return requestMediaPermissions(constraints).then((granted) => {
+            if (granted) {
+              if (originalGetUserMedia) {
+                return originalGetUserMedia(constraints);
+              } else {
+                throw new Error("Original getUserMedia not available.");
+              }
+            } else {
+              throw new DOMException('Permission denied', 'NotAllowedError');
+            }
+          });
+        },
+        writable: false,
+        configurable: false
+      });
+    }
+  }
+
+  interceptGetUserMedia();
+
+  const observer = new MutationObserver(function(mutationsList, observer) {
+    for (const mutation of mutationsList) {
+      if (mutation.type === 'reconfigured' && mutation.name === 'getUserMedia' && mutation.object === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'attributes' && mutation.attributeName === 'getUserMedia' && mutation.target === navigator.mediaDevices) {
+        interceptGetUserMedia();
+      } else if (mutation.type === 'childList' && mutation.addedNodes) {
+        mutation.addedNodes.forEach(node => {
+          if (node === navigator.mediaDevices) {
+            interceptGetUserMedia();
+          }
+        });
+      }
+    }
+  });
+
+  function interceptSpeechRecognition() {
+    if (!window.SpeechRecognition && !window.webkitSpeechRecognition) {
+      return;
+    }
+
+    const OriginalSpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+    const SpeechRecognitionWrapper = function(...args) {
+      const recognizer = new OriginalSpeechRecognition(...args);
+      const originalStart = recognizer.start.bind(recognizer);
+
+      recognizer.start = function() {
+        requestMediaPermissions({ audio: true }).then(granted => {
+          if (granted) {
+            originalStart();
+          } else {
+            const errorEvent = new SpeechRecognitionErrorEvent('error');
+            errorEvent.error = 'not-allowed'; // This is the standard error for permission denial.
+            recognizer.dispatchEvent(errorEvent);
+          }
+        });
+      };
+
+      return recognizer;
+    };
+
+    SpeechRecognitionWrapper.prototype = OriginalSpeechRecognition.prototype;
+    SpeechRecognitionWrapper.prototype.constructor = SpeechRecognitionWrapper;
+
+    if (window.SpeechRecognition) {
+      window.SpeechRecognition = SpeechRecognitionWrapper;
+    }
+    if (window.webkitSpeechRecognition) {
+      window.webkitSpeechRecognition = SpeechRecognitionWrapper;
+    }
+  }
+
+  interceptSpeechRecognition();
+
+  window.addEventListener('message', function(event) {
+    if (event.data) {
+      if (event.data.type === 'resolveMediaPermission') {
+        const { promiseId, granted } = event.data;
+        if (pendingMediaResolvers[promiseId]) {
+          pendingMediaResolvers[promiseId](granted);
+        }
+      }
+    }
+  });
+
+})();</script><script>((function(modelInformation) {
+  const originalFetch = window.fetch;
+  // TODO: b/421908508 - Move these out of the script and match all generative AI model calls.
+  let googleLlmBaseApiUrls = [
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':streamGenerateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.textModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.imageEditModelName + ':generateContent',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predict',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.videoModelName + ':predictLongRunning',
+    'https://generativelanguage.googleapis.com/v1beta/models/' + modelInformation.ttsModelName + ':generateContent',
+  ];
+  modelInformation.deprecatedTextModelNames.forEach((modelName) => {
+    googleLlmBaseApiUrls.push(
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':streamGenerateContent',
+      'https://generativelanguage.googleapis.com/v1beta/models/' + modelName + ':generateContent',
+    );
+  });
+
+  const pendingFetchResolvers = {};
+  let nextPromiseId = 0;
+
+  function handleStringInput(input, optionsArgument) {
+    const actualUrl = input;
+    const fetchCallArgs = [actualUrl, optionsArgument];
+    const effectiveOptions = optionsArgument || {};
+    const bodyForApiKeyCheck = effectiveOptions.body;
+    const bodyForPostMessage = effectiveOptions.body;
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  function handleRequestInput(input, optionsArgument) {
+    const actualUrl = input.url;
+    const fetchCallArgs = [input, optionsArgument];
+    const effectiveOptions = { method: input.method, headers: new Headers(input.headers) };
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (optionsArgument) {
+      if (optionsArgument.method) effectiveOptions.method = optionsArgument.method;
+      if (optionsArgument.headers) effectiveOptions.headers = new Headers(optionsArgument.headers);
+      if ('body' in optionsArgument) {
+        bodyForApiKeyCheck = optionsArgument.body;
+        bodyForPostMessage = optionsArgument.body;
+      } else {
+        bodyForApiKeyCheck = undefined;
+        bodyForPostMessage = input.body;
+      }
+    } else {
+      bodyForApiKeyCheck = undefined;
+      bodyForPostMessage = input.body;
+    }
+    return { actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage };
+  }
+
+  window.fetch = function(input, optionsArgument) {
+    let actualUrl;
+    let fetchCallArgs;
+    let effectiveOptions = {};
+    let bodyForApiKeyCheck;
+    let bodyForPostMessage;
+
+    if (typeof input === 'string') {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleStringInput(input, optionsArgument));
+    } else if (input instanceof Request) {
+      ({actualUrl, fetchCallArgs, effectiveOptions, bodyForApiKeyCheck, bodyForPostMessage} = handleRequestInput(input, optionsArgument));
+    } else {
+      return originalFetch.apply(window, [input, optionsArgument]);
+    }
+
+    effectiveOptions.method = effectiveOptions.method || 'GET';
+    if (!effectiveOptions.headers) {
+      effectiveOptions.headers = new Headers();
+    }
+
+
+    if (typeof actualUrl === 'string' && googleLlmBaseApiUrls.some((url) => actualUrl.startsWith(url))) {
+      let apiKeyIsNull = true;
+
+      const regex = new RegExp("models/([^:]+)");
+      const modelNameMatch = actualUrl.match(regex);
+      const modelName = modelNameMatch ? modelNameMatch[1] : 'unspecified';
+
+
+      try {
+        const urlObject = new URL(actualUrl);  // Use URL object for robust parsing
+        const apiKeyParam = urlObject.searchParams.get('key');
+        if (apiKeyParam) {
+          apiKeyIsNull = false;
+        }
+      } catch (e) {
+        // Continue checks even if URL parsing fails
+      }
+
+      if (apiKeyIsNull && effectiveOptions.headers) {
+        const h = new Headers(effectiveOptions.headers);
+        const apiKeyHeaderValue = h.get('X-API-Key') || h.get('x-api-key');
+        if (apiKeyHeaderValue) {
+          apiKeyIsNull = false;
+          return originalFetch.apply(window, fetchCallArgs);
+        }
+      }
+
+      if (apiKeyIsNull && effectiveOptions.method && ['POST', 'PUT', 'PATCH'].includes(effectiveOptions.method.toUpperCase()) && typeof bodyForApiKeyCheck === 'string') {
+        try {
+          const bodyData = JSON.parse(bodyForApiKeyCheck);
+          if (bodyData && bodyData.apiKey) {
+            apiKeyIsNull = false;
+            return originalFetch.apply(window, fetchCallArgs);
+          }
+        } catch (e) {
+          // Ignore JSON parsing errors
+        }
+      }
+
+      if(apiKeyIsNull) {
+        const promiseId = nextPromiseId++;
+        const promise = new Promise((resolve) => {
+          pendingFetchResolvers[promiseId] = (resolvedResponse) => {
+            delete pendingFetchResolvers[promiseId];
+            resolve(resolvedResponse);
+          };
+        });
+
+        let serializedBodyForPostMessage;
+        if (typeof bodyForPostMessage === 'string' || bodyForPostMessage == null) {
+            serializedBodyForPostMessage = bodyForPostMessage;
+        } else if (bodyForPostMessage instanceof ReadableStream) {
+            serializedBodyForPostMessage = null;
+        } else {
+            try {
+                serializedBodyForPostMessage = JSON.stringify(bodyForPostMessage);
+            } catch (e) {
+                serializedBodyForPostMessage = null;
+            }
+        }
+
+        const messageOptions = {
+            method: effectiveOptions.method,
+            headers: Object.fromEntries(new Headers(effectiveOptions.headers).entries()),
+            body: serializedBodyForPostMessage
+        };
+
+        window.parent.postMessage({
+          type: 'requestFetch',
+          url: actualUrl,
+          modelName: modelName,
+          options: messageOptions,
+          promiseId: promiseId,
+        }, '*');
+
+        return promise;
+      }
+      return originalFetch.apply(window, fetchCallArgs);
+    }
+    return originalFetch.apply(window, fetchCallArgs);
+  };
+
+  window.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'resolveFetch') {
+      const { promiseId, response } = event.data;
+      if (pendingFetchResolvers[promiseId]) {
+        try {
+          const reconstructedResponse = new Response(response.body, {
+            status: response.status,
+            statusText: response.statusText,
+            headers: new Headers(response.headers),
+          });
+          pendingFetchResolvers[promiseId](reconstructedResponse);
+        } catch (error) {
+          pendingFetchResolvers[promiseId](new Response(null, { status: 500, statusText: "Interceptor Response Reconstruction Error" }));
+        }
+      }
+    }
+  });
+
+}))({"textModelName":"gemini-2.5-flash-preview-05-20","imageModelName":"imagen-3.0-generate-002","imageEditModelName":"gemini-2.5-flash-image-preview","videoModelName":"veo-2.0-generate-001","ttsModelName":"gemini-2.5-flash-preview-tts","deprecatedTextModelNames":["gemini-2.0-flash","gemini-2.5-flash-preview-04-17"]})</script><script>(function() {
+  const originalConsoleLog = console.log;
+  const originalConsoleError = console.error;
+
+    /**
+   * Normalizes an error event or a promise rejection reason into a structured error object.
+   * @param {*} errorEventOrReason The error object or reason.
+   * @return {object} Structured error data { message, name, stack }.
+   */
+  function getErrorObject(errorEventOrReason) {
+    if (errorEventOrReason instanceof Error) {
+      return {
+        message: errorEventOrReason.message,
+        name: errorEventOrReason.name,
+        stack: errorEventOrReason.stack,
+      };
+    }
+    // Fallback for non-Error objects.
+    try {
+      return {
+        message: JSON.stringify(errorEventOrReason),
+        name: 'UnknownErrorType',
+        stack: null,
+      };
+    } catch (e) {
+      return {
+        message: String(errorEventOrReason),
+        name: 'UnknownErrorTypeNonStringifiable',
+        stack: null,
+      };
+    }
+  }
+
+  /**
+   * Converts an array of arguments (from log/error) into a single string.
+   * Handles Error objects specially to include their message and stack.
+   * @param {Array<*>} args - Arguments passed to console methods.
+   * @return {string} A string representation of the arguments.
+   */
+  function stringifyArgs(args) {
+    return args
+      .map((arg) => {
+        if (arg instanceof Error) {
+          const {message, stack} = arg;
+          return `Error: ${message}${stack ? ('\nStack: ' + stack) : ''}`;
+        }
+        if (typeof arg === 'object' && arg !== null) {
+          try {
+            return JSON.stringify(arg);
+          } catch (error) {
+            return '[Circular Object]';
+          }
+        } else {
+          return String(arg);
+        }
+      })
+      .join(' ');
+  }
+
+  console.log = function(...args) {
+    const logString = stringifyArgs(args);
+    window.parent.postMessage({ type: 'log', message: logString }, '*');
+    originalConsoleLog.apply(console, args);
+  };
+
+  console.error = function(...args) {
+    let errorData;
+    if (args.length > 0 && args[0] instanceof Error) {
+      const err = args[0];
+      // If the first arg is an Error, capture its details.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        ...getErrorObject(err),
+        rawArgsString: stringifyArgs(args.slice(1)),
+        timestamp: new Date().toISOString(),
+      };
+    } else {
+      // If not an Error object, treat all args as a general error message.
+      errorData = {
+        type: 'error',
+        source: 'CONSOLE_ERROR',
+        message: stringifyArgs(args),
+        name: 'ConsoleLoggedError',
+        stack: null,
+        timestamp: new Date().toISOString(),
+      };
+    }
+    window.parent.postMessage(errorData, '*');
+    originalConsoleError.apply(console, args);
+  };
+
+  // Listen for global unhandled synchronous errors.
+  window.addEventListener('error', function(event) {
+    const errorDetails = event.error ? getErrorObject(event.error) : {
+      message: event.message,
+      name: 'GlobalError',
+      stack: null,
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
+    };
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'global',
+      ...errorDetails,
+      message: errorDetails.message || event.message,
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+  // Listen for unhandled promise rejections (asynchronous errors).
+  window.addEventListener('unhandledrejection', function(event) {
+    const errorDetails = getErrorObject(event.reason);
+
+    window.parent.postMessage({
+      type: 'error',
+      source: 'unhandledrejection',
+      ...errorDetails,
+      message: errorDetails.message || 'Unhandled Promise Rejection',
+      timestamp: new Date().toISOString(),
+    }, '*');
+  });
+
+})();</script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa Conceptual de Recetas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fc;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: auto;
+            padding: 2rem;
+        }
+        .category-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+            border-left: 4px solid #3498db;
+            padding-left: 0.75rem;
+        }
+        .card {
+            background-color: #ffffff;
+            border: 1px solid #e0e7ff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+            padding: 1.5rem;
+            position: relative;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.1);
+        }
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 0.5rem;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: #ffffff;
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .close-button {
+            position: absolute;
+            top: 1rem;
+            right: 1.5rem;
+            font-size: 2rem;
+            font-weight: bold;
+            color: #aaa;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .close-button:hover {
+            color: #e74c3c;
+        }
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 1rem;
+        }
+        .modal-section {
+            margin-top: 1.5rem;
+        }
+        .modal-section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #34495e;
+            border-bottom: 2px solid #ecf0f1;
+            padding-bottom: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .process-step {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+        .step-number {
+            background-color: #3498db;
+            color: white;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            flex-shrink: 0;
+            margin-right: 0.75rem;
+        }
+        .ingredient-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        .ingredient-item label {
+            flex: 1;
+            margin-right: 1rem;
+        }
+        .ingredient-item input {
+            width: 6rem;
+            padding: 0.25rem 0.5rem;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+    </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width: 640px){.container{max-width:640px}}@media (min-width: 768px){.container{max-width:768px}}@media (min-width: 1024px){.container{max-width:1024px}}@media (min-width: 1280px){.container{max-width:1280px}}@media (min-width: 1536px){.container{max-width:1536px}}.fixed{position:fixed}.right-4{right:1rem}.top-4{top:1rem}.z-50{z-index:50}.mx-auto{margin-left:auto;margin-right:auto}.mb-12{margin-bottom:3rem}.mb-8{margin-bottom:2rem}.mt-4{margin-top:1rem}.mt-6{margin-top:1.5rem}.ml-2{margin-left:0.5rem}.mt-2{margin-top:0.5rem}.mb-2{margin-bottom:0.5rem}.mb-4{margin-bottom:1rem}.ml-4{margin-left:1rem}.flex{display:flex}.grid{display:grid}.flex-1{flex:1 1 0%}.list-inside{list-style-position:inside}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1, minmax(0, 1fr))}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-6{gap:1.5rem}.gap-4{gap:1rem}.space-x-4 > :not([hidden]) ~ :not([hidden]){--tw-space-x-reverse:0;margin-right:calc(1rem * var(--tw-space-x-reverse));margin-left:calc(1rem * calc(1 - var(--tw-space-x-reverse)))}.space-y-1 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.25rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.25rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-4 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem * var(--tw-space-y-reverse))}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235 / var(--tw-bg-opacity, 1))}.bg-gray-100{--tw-bg-opacity:1;background-color:rgb(243 244 246 / var(--tw-bg-opacity, 1))}.bg-gray-500{--tw-bg-opacity:1;background-color:rgb(107 114 128 / var(--tw-bg-opacity, 1))}.bg-gray-700{--tw-bg-opacity:1;background-color:rgb(55 65 81 / var(--tw-bg-opacity, 1))}.bg-gray-50{--tw-bg-opacity:1;background-color:rgb(249 250 251 / var(--tw-bg-opacity, 1))}.p-4{padding:1rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-6{padding-left:1.5rem;padding-right:1.5rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.text-center{text-align:center}.text-right{text-align:right}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xs{font-size:0.75rem;line-height:1rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-base{font-size:1rem;line-height:1.5rem}.font-bold{font-weight:700}.font-semibold{font-weight:600}.text-blue-900{--tw-text-opacity:1;color:rgb(30 58 138 / var(--tw-text-opacity, 1))}.text-gray-500{--tw-text-opacity:1;color:rgb(107 114 128 / var(--tw-text-opacity, 1))}.text-gray-600{--tw-text-opacity:1;color:rgb(75 85 99 / var(--tw-text-opacity, 1))}.text-gray-800{--tw-text-opacity:1;color:rgb(31 41 55 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-gray-700{--tw-text-opacity:1;color:rgb(55 65 81 / var(--tw-text-opacity, 1))}.text-green-700{--tw-text-opacity:1;color:rgb(21 128 61 / var(--tw-text-opacity, 1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175 / var(--tw-text-opacity, 1))}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-600:hover{--tw-bg-opacity:1;background-color:rgb(75 85 99 / var(--tw-bg-opacity, 1))}.hover\:bg-gray-800:hover{--tw-bg-opacity:1;background-color:rgb(31 41 55 / var(--tw-bg-opacity, 1))}@media (min-width: 768px){.md\:grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.md\:p-8{padding:2rem}.md\:text-4xl{font-size:2.25rem;line-height:2.5rem}}@media (min-width: 1024px){.lg\:grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}}</style></head>
+<body class="bg-gray-100 text-gray-800">
+    <div class="container mx-auto p-4 md:p-8">
+        <!-- Botón de exportar mapa completo -->
+        <button onclick="exportFullHtml()" class="fixed top-4 right-4 bg-gray-700 text-white px-3 py-1 text-xs rounded-full shadow-lg hover:bg-gray-800 transition z-50">Exportar HTML</button>
+
+        <h1 class="text-3xl md:text-4xl font-bold text-center text-blue-900 mb-8 mt-4">
+            Mapa Conceptual de Fichas Técnicas
+        </h1>
+        <p class="text-center text-gray-600 mb-12">
+            Haz clic en cualquier tarjeta para ver los detalles de la ficha técnica correspondiente y editar las cantidades.
+        </p>
+
+        <!-- ENTRADAS -->
+        <div class="mb-12">
+            <h2 class="category-title">ENTRADAS | APPETIZERS</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('empanadas')">
+                    <h3 class="card-title">Empanadas Argentinas</h3>
+                    <p class="text-sm text-gray-500">Un clásico de la cocina argentina, horneadas a la perfección.</p>
+                </div>
+                <div class="card" onclick="openModal('carpaccio')">
+                    <h3 class="card-title">Carpaccio de Novilho Argento</h3>
+                    <p class="text-sm text-gray-500">Finas láminas de lomo de novillo con una vinagreta fresca.</p>
+                </div>
+                <div class="card" onclick="openModal('provoleta')">
+                    <h3 class="card-title">La Provoleta</h3>
+                    <p class="text-sm text-gray-500">Queso provolone gratinado, ideal para compartir.</p>
+                </div>
+                <div class="card" onclick="openModal('mollejas')">
+                    <h3 class="card-title">Mollejas al Limón</h3>
+                    <p class="text-sm text-gray-500">Mollejas crujientes con un toque de limón y mandioca frita.</p>
+                </div>
+                <div class="card" onclick="openModal('chori-morci')">
+                    <h3 class="card-title">Chori e Morci</h3>
+                    <p class="text-sm text-gray-500">Chorizo y morcilla a la parrilla con pickles de cebolla.</p>
+                </div>
+                <div class="card" onclick="openModal('mbeju')">
+                    <h3 class="card-title">Mbeju de Mandioca</h3>
+                    <p class="text-sm text-gray-500">Torta de almidón de mandioca y queso con salsa criolla.</p>
+                </div>
+                 <div class="card" onclick="openModal('chipa')">
+                    <h3 class="card-title">Chipa</h3>
+                    <p class="text-sm text-gray-500">Bollitos de queso y almidón de maíz horneados.</p>
+                </div>
+                <div class="card" onclick="openModal('chipaguazu')">
+                    <h3 class="card-title">Chipaguazú</h3>
+                    <p class="text-sm text-gray-500">Torta salada de maíz y queso, un plato paraguayo y argentino.</p>
+                </div>
+                <div class="card" onclick="openModal('escabeche')">
+                    <h3 class="card-title">Escabeche de Berenjena</h3>
+                    <p class="text-sm text-gray-500">Una conserva clásica para acompañar.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SALADAS -->
+        <div class="mb-12">
+            <h2 class="category-title">SALADAS | SALADS</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('alcachofas')">
+                    <h3 class="card-title">Alcachofras, Bresaola, Ricota y Laranja</h3>
+                    <p class="text-sm text-gray-500">Una combinación fresca y sofisticada.</p>
+                </div>
+                <div class="card" onclick="openModal('tomates-conf')">
+                    <h3 class="card-title">Tomates Confitados, Polenta y Mozzarella</h3>
+                    <p class="text-sm text-gray-500">Sabores mediterráneos con una base de polenta crujiente.</p>
+                </div>
+                <div class="card" onclick="openModal('legumbres')">
+                    <h3 class="card-title">Legumbres Asadas, Burrata Fresca y Rúcula</h3>
+                    <p class="text-sm text-gray-500">Texturas contrastantes y sabores rústicos.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PRINCIPALES -->
+        <div class="mb-12">
+            <h2 class="category-title">PRINCIPALES | MAIN DISHES</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('pescado')">
+                    <h3 class="card-title">Pescado del Día</h3>
+                    <p class="text-sm text-gray-500">Protocolo de preparación base para un pescado perfecto.</p>
+                </div>
+                <div class="card" onclick="openModal('ossobuco')">
+                    <h3 class="card-title">Ossobuco Estufado</h3>
+                    <p class="text-sm text-gray-500">Cocinado a baja temperatura para una ternura excepcional.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- PASTAS -->
+        <div class="mb-12">
+            <h2 class="category-title">PASTAS</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('sorrentinos')">
+                    <h3 class="card-title">Sorrentinos de Brócolos con Creme Gorgonzola</h3>
+                    <p class="text-sm text-gray-500">Sorrentinos rellenos con una cremosa salsa de gorgonzola.</p>
+                </div>
+                <div class="card" onclick="openModal('ravioles')">
+                    <h3 class="card-title">Raviolis de Abóbora, Manteiga de Sálvia y Shiitakes</h3>
+                    <p class="text-sm text-gray-500">Sabor dulce y terroso con una clásica mantequilla de salvia.</p>
+                </div>
+                <div class="card" onclick="openModal('cavatelli')">
+                    <h3 class="card-title">Cavatelli con Ragu de Novilho Argentino</h3>
+                    <p class="text-sm text-gray-500">Ragú de cocción lenta con la pasta perfecta para retener la salsa.</p>
+                </div>
+                 <div class="card" onclick="openModal('gnocchi')">
+                    <h3 class="card-title">Gnocchi de Batata Dulce</h3>
+                    <p class="text-sm text-gray-500">Gnocchis caseros con un toque dulce, listos para tu salsa favorita.</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- PANADERÍA -->
+         <div class="mb-12">
+            <h2 class="category-title">PANADERÍA | BAKERY</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('focaccia')">
+                    <h3 class="card-title">Focaccia</h3>
+                    <p class="text-sm text-gray-500">Un pan esponjoso y lleno de sabor, perfecto para mojar en aceite de oliva.</p>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- CARNES ARGENTINAS -->
+        <div class="mb-12">
+            <h2 class="category-title">CARNES ARGENTINAS | ARGENTINIAN MEATS</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('carnes-arg')">
+                    <h3 class="card-title">Protocolos de Cocción</h3>
+                    <p class="text-sm text-gray-500">Detalles para Ojo de Bife, Bife de Chorizo, Entraña, Lomo y Colita de Cuadril.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ACOMPAÑAMIENTOS -->
+        <div class="mb-12">
+            <h2 class="category-title">ACOMPAÑAMIENTOS | SIDE DISHES</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('pimiento')">
+                    <h3 class="card-title">Pimento, Provolone y Ovo Frito</h3>
+                    <p class="text-sm text-gray-500">Un acompañamiento sustancioso y lleno de sabor.</p>
+                </div>
+                <div class="card" onclick="openModal('arroz')">
+                    <h3 class="card-title">Arroz de Cenoura y Tocino</h3>
+                    <p class="text-sm text-gray-500">Una opción de arroz simple pero deliciosa.</p>
+                </div>
+                <div class="card" onclick="openModal('batata')">
+                    <h3 class="card-title">Batata Assada o Batata Doce Assada</h3>
+                    <p class="text-sm text-gray-500">Clásicas batatas asadas, dulces o saladas.</p>
+                </div>
+                <div class="card" onclick="openModal('polenta-grat')">
+                    <h3 class="card-title">Polenta gratinada</h3>
+                    <p class="text-sm text-gray-500">Cremosa polenta cubierta con queso derretido.</p>
+                </div>
+                <div class="card" onclick="openModal('salada')">
+                    <h3 class="card-title">Ensalada</h3>
+                    <p class="text-sm text-gray-500">Protocolo para la ensalada perfecta con aderezo estándar.</p>
+                </div>
+                <div class="card" onclick="openModal('chimichurri')">
+                    <h3 class="card-title">Chimichurri</h3>
+                    <p class="text-sm text-gray-500">La salsa argentina por excelencia para la carne a la parrilla.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- COCTELERÍA Y BEBIDAS -->
+        <div class="mb-12">
+            <h2 class="category-title">COCTELERÍA Y BEBIDAS</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('fernet')">
+                    <h3 class="card-title">Fernet Tónico y Fernet Tati</h3>
+                    <p class="text-sm text-gray-500">Dos variantes del clásico Fernet.</p>
+                </div>
+                <div class="card" onclick="openModal('porto')">
+                    <h3 class="card-title">Porto Cocktails by Cockburn’s</h3>
+                    <p class="text-sm text-gray-500">Diversos cócteles con oporto, incluyendo el P&amp;T y el Porto Fizz Olivetto.</p>
+                </div>
+                <div class="card" onclick="openModal('limonada')">
+                    <h3 class="card-title">Limonada y Zumo de Naranja</h3>
+                    <p class="text-sm text-gray-500">Bebidas refrescantes preparadas en el momento.</p>
+                </div>
+                <div class="card" onclick="openModal('sangria')">
+                    <h3 class="card-title">Sangría (Copa / Jarra)</h3>
+                    <p class="text-sm text-gray-500">Receta base para sangría de vino o espumante.</p>
+                </div>
+                <div class="card" onclick="openModal('negroni')">
+                    <h3 class="card-title">Negroni Clásico</h3>
+                    <p class="text-sm text-gray-500">Un cóctel amargo y equilibrado.</p>
+                </div>
+                <div class="card" onclick="openModal('portosour')">
+                    <h3 class="card-title">Porto Sour</h3>
+                    <p class="text-sm text-gray-500">Un cóctel cremoso a base de oporto y limón.</p>
+                </div>
+                <div class="card" onclick="openModal('mojito')">
+                    <h3 class="card-title">Mojito</h3>
+                    <p class="text-sm text-gray-500">El cóctel más popular del mundo, con sus ingredientes clásicos.</p>
+                </div>
+                <div class="card" onclick="openModal('margarita')">
+                    <h3 class="card-title">Margarita</h3>
+                    <p class="text-sm text-gray-500">Un clásico de la coctelería mexicana con su borde de sal.</p>
+                </div>
+                <div class="card" onclick="openModal('gintonic')">
+                    <h3 class="card-title">Gin Tonic</h3>
+                    <p class="text-sm text-gray-500">La ficha técnica para un gin tonic perfecto.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SOBREMESA -->
+        <div class="mb-12">
+            <h2 class="category-title">SOBREMESA | DESSERT</h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="card" onclick="openModal('brownie')">
+                    <h3 class="card-title">Brownie de chocolate, dulce de leche y merengue italiano</h3>
+                    <p class="text-sm text-gray-500">Clásico brownie con dulce de leche y merengue italiano.</p>
+                </div>
+                <div class="card" onclick="openModal('peras')">
+                    <h3 class="card-title">Peras Assadas em Vinho do Porto</h3>
+                    <p class="text-sm text-gray-500">Postre sofisticado con peras asadas en vino de Oporto.</p>
+                </div>
+                <div class="card" onclick="openModal('panacota')">
+                    <h3 class="card-title">Panacota de Baunilha y Ananás Grelhado</h3>
+                    <p class="text-sm text-gray-500">Postre cremoso y refrescante con piña a la parrilla.</p>
+                </div>
+                <div class="card" onclick="openModal('panqueque')">
+                    <h3 class="card-title">Panqueque de Maçã Caramelizada</h3>
+                    <p class="text-sm text-gray-500">Un panqueque tibio con helado de vainilla.</p>
+                </div>
+                <div class="card" onclick="openModal('flan')">
+                    <h3 class="card-title">Flan de Dulce de Leche y Chantilly</h3>
+                    <p class="text-sm text-gray-500">El postre más tradicional de Argentina.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- The Modal -->
+    <div id="infoModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-button" onclick="closeModal()">×</span>
+            <div id="modal-body">
+                <h2 class="modal-title">Flan de Dulce de Leche y Chantilly</h2>
+                <p class="text-xl font-bold text-green-700 mt-2">6€</p>
+                <div class="space-y-4 text-sm text-gray-700">
+                    <div class="flex flex-wrap gap-4">
+                        <p><strong>Categoría:</strong> Sobremesa</p>
+                        
+                        
+                    </div>
+            
+                    <div class="modal-section">
+                        <h3 class="modal-section-title">Ingredientes</h3>
+                        <ul class="list-disc list-inside space-y-1" id="ingredient-list">
+                            
+                                <li class="ingredient-item flex items-center justify-between">
+                                    <label>Dulce de leche, huevos, leche, azúcar y esencia de vainilla (para el flan)</label>
+                                    <input type="text" id="ing-quantity-0" value="al gusto" class="text-right">
+                                    <span class="ml-2"></span>
+                                </li>
+                            
+                                <li class="ingredient-item flex items-center justify-between">
+                                    <label>Azúcar y 4 cucharadas de agua (para el caramelo)</label>
+                                    <input type="text" id="ing-quantity-1" value="al gusto" class="text-right">
+                                    <span class="ml-2"></span>
+                                </li>
+                            
+                                <li class="ingredient-item flex items-center justify-between">
+                                    <label>Crema de leche y 1 cucharada de azúcar (para la chantilly)</label>
+                                    <input type="text" id="ing-quantity-2" value="al gusto" class="text-right">
+                                    <span class="ml-2"></span>
+                                </li>
+                            
+                        </ul>
+                    </div>
+                
+                    <div class="modal-section">
+                        <h3 class="modal-section-title">Proceso de Elaboración</h3>
+                        <div class="space-y-2">
+                            
+                                <div class="process-step">
+                                    <span class="step-number">1</span>
+                                    <p class="flex-1">**Caramelo:** En una cacerola, derretir el azúcar con 4 cucharadas de agua hasta obtener un caramelo rubio claro. Verter en el molde del flan y dejar enfriar.</p>
+                                </div>
+                            
+                                <div class="process-step">
+                                    <span class="step-number">2</span>
+                                    <p class="flex-1">**Mezcla del Flan:** En un bol, mezclar sin batir los huevos, el azúcar, la esencia de vainilla y la leche. Colar la mezcla para eliminar impurezas.</p>
+                                </div>
+                            
+                                <div class="process-step">
+                                    <span class="step-number">3</span>
+                                    <p class="flex-1">**Cocción:** Verter la mezcla en el molde acaramelado. Colocar el molde en una bandeja de horno con agua caliente (a baño maría). Hornear a temperatura baja por aproximadamente 1 hora, o hasta que el flan haya cuajado.</p>
+                                </div>
+                            
+                                <div class="process-step">
+                                    <span class="step-number">4</span>
+                                    <p class="flex-1">**Enfriado y Servicio:** Dejar enfriar a temperatura ambiente y luego refrigerar por un mínimo de 4 horas. Batir la crema de leche con una cucharada de azúcar para hacer la crema chantilly. Desmoldar el flan y servir con dulce de leche y la crema batida.</p>
+                                </div>
+                            
+                        </div>
+                    </div>
+                </div></div>
+            <div class="text-center mt-6 flex justify-center space-x-4">
+                <button onclick="saveChanges()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">Guardar cambios</button>
+                <button onclick="exportToTxt()" class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition">Exportar a TXT</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Objeto global para almacenar la receta actual y su ID
+        let currentRecipeId = null;
+
+        const recipes = {
+            "empanadas": {
+                title: "Empanadas Argentinas",
+                category: "Entradas",
+                price: "3,5€",
+                ingredients: [
+                    { name: "Discos de masa para empanada", quantity: "10", unit: "unidades" },
+                    { name: "Carne picada al vacío", quantity: "500", unit: "g" },
+                    { name: "Cebolla", quantity: "400", unit: "g" },
+                    { name: "Pimiento rojo", quantity: "50", unit: "g" },
+                    { name: "Pimiento verde", quantity: "50", unit: "g" },
+                    { name: "Ajo", quantity: "1", unit: "diente" },
+                    { name: "Huevos duros", quantity: "2", unit: "unidades" },
+                    { name: "Aceitunas verdes", quantity: "40", unit: "g" },
+                    { name: "Pimentón de la Vera", quantity: "2", unit: "g" },
+                    { name: "Ají molido", quantity: "2", unit: "g" },
+                    { name: "Hojas de laurel", quantity: "2", unit: "unidades" },
+                    { name: "Aceite de oliva, orégano, sal, pimienta", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "Picar finamente el ajo, la cebolla, el pimiento rojo y el pimiento verde.",
+                    "En una sartén con aceite de oliva, rehogar el ajo y la cebolla hasta que esta última esté transparente.",
+                    "Añadir los pimientos picados y cocinar por aproximadamente 5 minutos.",
+                    "Incorporar la carne picada, salpimentar y añadir el pimentón de la Vera. Cocinar hasta que la carne comience a cocinarse.",
+                    "Agregar el orégano, el ají molido y las hojas de laurel. Cocinar todo por un total de 40 minutos. Opcionalmente, se puede añadir un chorrito de caldo de carne concentrado para intensificar el sabor.",
+                    "Retirar las hojas de laurel y dejar enfriar el relleno a temperatura ambiente.",
+                    "Picar finamente las aceitunas y los huevos duros. Mezclarlos con el relleno ya frío.",
+                    "Rellenar cada disco de masa con dos cucharadas de la preparación.",
+                    "Cerrar las empanadas haciendo el tradicional 'repulgue' (pliegue) o, en su defecto, sellando con un tenedor.",
+                    "Pincelar cada empanada con huevo batido y hornear en un horno precalentado a 200-210°C por 7-8 minutos, o hasta que estén doradas."
+                ]
+            },
+            "carpaccio": {
+                title: "Carpaccio de Novilho Argento, vinagreta de limón, escaparrón y parmesão",
+                category: "Entradas",
+                price: "12€",
+                ingredients: [
+                    { name: "Lomo de novillo", quantity: "600", unit: "g" },
+                    { name: "Rúcula", quantity: "150", unit: "g" },
+                    { name: "Alcaparrones grandes", quantity: "30", unit: "g" },
+                    { name: "Queso parmesano", quantity: "50", unit: "g" },
+                    { name: "Jugo de limón", quantity: "1/2", unit: "unidad" },
+                    { name: "Mayonesa (para la vinagreta)", quantity: "3", unit: "cucharadas" },
+                    { name: "Focaccia", quantity: "3", unit: "unidades (para acompañar)"},
+                    { name: "Aceite de oliva, sal, pimienta", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Preparación de la Carne:** Limpiar el lomo de excesos de grasa y dejarlo en el refrigerador por 30 minutos.",
+                    "Sellar la pieza de carne en una sartén caliente con un poco de aceite de oliva, dorándola por todos los lados. El objetivo es cocinar solo la superficie, manteniendo el interior crudo.",
+                    "Envolver el lomo sellado en papel film y colocarlo en el congelador por un mínimo de 3 horas. Este paso es crucial para poder cortar la carne en láminas ultrafinas.",
+                    "**Preparación de la Vinagreta:** En un bol, mezclar la mayonesa, el aceite de oliva, el jugo de medio limón, sal y pimienta. Reservar en el refrigerador.",
+                    "**Montaje del Plato:** Una vez que el lomo esté casi congelado, cortarlo en láminas muy finas. Distribuir las láminas sobre el plato.",
+                    "Disponer encima las hojas de rúcula, los alcaparrones y las láminas de queso parmesano.",
+                    "Aderezar el plato con la vinagreta preparada y un toque extra de aceite de oliva."
+                ]
+            },
+            "provoleta": {
+                title: "La Provoleta con oréganos y tomates",
+                category: "Entradas",
+                price: "10€",
+                ingredients: [
+                    { name: "Queso provolone (tajada gruesa)", quantity: "1", unit: "unidad" },
+                    { name: "Tomates picados en cubos", quantity: "2", unit: "unidades" },
+                    { name: "Orégano fresco o seco", quantity: "5", unit: "g"},
+                    { name: "Aceite de oliva, sal y pimienta", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "En una sartén, calentar una cucharada de aceite de oliva a fuego medio. Añadir los tomates picados y cocinar de 4 a 6 minutos. Sazonar con sal y pimienta, luego retirar y reservar.",
+                    "En una sartén de hierro fundido (provoletera) que pueda ir a la mesa, calentar dos cucharadas de aceite de oliva a fuego medio.",
+                    "Colocar la tajada de queso provolone en la sartén. Cubrir con los tomates reservados.",
+                    "Sazonar generosamente con orégano y cocinar a fuego medio hasta que el queso se caliente y se derrita.",
+                    "Retirar del fuego y servir inmediatamente, acompañado de pan tostado."
+                ]
+            },
+            "mollejas": {
+                title: "Mollejas al limón con mandioca frita",
+                category: "Entradas",
+                price: "12€",
+                ingredients: [
+                    { name: "Mollejas", quantity: "500", unit: "g" },
+                    { name: "Limones", quantity: "2", unit: "unidades" },
+                    { name: "Yuca", quantity: "500", unit: "g" },
+                    { name: "Col lombarda", quantity: "50", unit: "g" },
+                    { name: "Sal, pimienta, vinagre, ajo, laurel", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Preparación de las Mollejas:** Colocar las mollejas en un recipiente con agua fría y un poco de vinagre por un mínimo de una hora para eliminar impurezas.",
+                    "Retirar del remojo y cocinarlas en una olla con agua fría. Incorporar sal, laurel, una cebolla cortada por la mitad y un limón. Cocinar a fuego alto. Una vez que el agua hierva, cocinar por 10-15 minutos.",
+                    "Retirar del fuego y dejar enfriar. Una vez frías, limpiar bien quitando el exceso de grasa y cortarlas en rodajas de aproximadamente 1 cm de grosor.",
+                    "En una sartén o plancha caliente, dorar las rodajas de molleja con un poco de aceite. Salpimentar y, una vez doradas por ambos lados, exprimir un limón encima para caramelizar. Servir inmediatamente.",
+                    "**Preparación de la Yuca Frita:** Pelar y lavar la yuca. Es fundamental hervirla antes de cualquier cocción para eliminar el cianuro natural que contiene, un paso crucial de seguridad alimentaria.",
+                    "Hervir la yuca en agua con sal por 20 minutos, o hasta que esté tierna. Escurrir y cortar en bastones finos.",
+                    "Calentar abundante aceite en una sartén. Cuando el aceite esté muy caliente, freír los bastones de yuca en tandas pequeñas hasta que estén dorados y crujientes.",
+                    "Retirar y dejar escurrir el exceso de aceite en papel absorbente. Salar inmediatamente para que la sal se adhiera.",
+                    "Servir las mollejas acompañadas de la yuca frita y la col lombarda."
+                ]
+            },
+            "chori-morci": {
+                title: "Chori y Morci con pepinillos de cebolla roxa",
+                category: "Entradas",
+                price: "10€",
+                ingredients: [
+                    { name: "Chorizos de cerdo", quantity: "1100", unit: "g" },
+                    { name: "Morcilla", quantity: "1100", unit: "g" },
+                    { name: "Sal gruesa", quantity: "al gusto", unit: "" },
+                    { name: "Cebolla morada (para pepinillos)", quantity: "1", unit: "unidad" },
+                    { name: "Vinagre de vino blanco, agua, azúcar y sal", quantity: "al gusto", unit: "" },
+                    { name: "Chimichurri", quantity: "al gusto", unit: "(para acompañar)"}
+                ],
+                process: [
+                    "Seleccionar chorizos de cerdo y morcillas de alta calidad, preferiblemente con un contenido de grasa equilibrado para la cocción a la parrilla.",
+                    "Sazonar los chorizos y morcillas con sal gruesa.",
+                    "Preparar la parrilla precalentándola a fuego medio-alto durante 10-15 minutos. El calor uniforme es clave para una cocción pareja y una textura externa crujiente.",
+                    "Colocar los chorizos y morcillas en la parrilla y cocinarlos, girándolos regularmente para asegurar una cocción uniforme y una superficie dorada.",
+                    "**Preparación de los Pickles de Cebolla Morada:** Cortar la cebolla morada en finas julianas. En un cazo, llevar a ebullición una mezcla de vinagre de vino blanco, agua, azúcar y sal. Verter la mezcla caliente sobre la cebolla y dejar marinar por al menos 30 minutos.",
+                    "Servir los chorizos y morcillas calientes, acompañados de los pickles de cebolla morada para un contraste de sabor y textura."
+                ]
+            },
+            "mbeju": {
+                title: "Mbeju de mandioca con molho criolla",
+                category: "Entradas",
+                price: "9€",
+                ingredients: [
+                    { name: "Almidón de mandioca", quantity: "1000", unit: "g" },
+                    { name: "Mantequilla", quantity: "400", unit: "g" },
+                    { name: "Queso mozzarella", quantity: "600", unit: "g" },
+                    { name: "Leche", quantity: "200", unit: "ml" },
+                    { name: "Sal", quantity: "20", unit: "g" },
+                    { name: "Cebolla morada", quantity: "al gusto", unit: "finamente picada" },
+                    { name: "Tomate", quantity: "al gusto", unit: "finamente picado" },
+                    { name: "Pimiento", quantity: "al gusto", unit: "finamente picado" },
+                    { name: "Aceite, vinagre y ají molido", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "**Para el Mbeju:** Amasar el almidón de mandioca, la mantequilla, el queso mozzarella, la leche y la sal hasta formar una masa desmigajada.",
+                    "Calentar una sartén antiadherente a fuego medio. Colocar una capa de la masa en la sartén, presionando para formar una torta plana.",
+                    "Cocinar por ambos lados hasta que esté dorado y el queso del interior esté fundido.",
+                    "**Para la Salsa Criolla:** Picar finamente cebolla morada, tomate y pimiento. Mezclar los vegetales en un bol.",
+                    "Aderezar con sal, aceite, vinagre y un toque de ají molido. La salsa criolla es un acompañamiento clásico de la parrilla argentina, conocida por su sabor fresco y vibrante.",
+                    "Servir el mbeju caliente, recién hecho, con una porción de salsa criolla en un plato aparte."
+                ]
+            },
+            "chipa": {
+                title: "Chipa",
+                category: "Entradas / Snack",
+                ingredients: [
+                    { name: "Almidón de maíz", quantity: "1000", unit: "g" },
+                    { name: "Mantequilla", quantity: "200", unit: "g" },
+                    { name: "Leche", quantity: "260", unit: "ml" },
+                    { name: "Huevos", quantity: "8", unit: "unidades" },
+                    { name: "Queso mozzarella", quantity: "600", unit: "g" },
+                    { name: "Sal", quantity: "20", unit: "g" }
+                ],
+                process: [
+                    "En un bol grande, mezclar el almidón de maíz con la mantequilla blanda hasta obtener una textura arenosa.",
+                    "Añadir el queso mozzarella rallado y la sal. Mezclar bien.",
+                    "Incorporar los huevos de uno en uno, mezclando hasta que se integren.",
+                    "Añadir la leche gradualmente y amasar hasta obtener una masa suave y homogénea.",
+                    "Formar pequeñas bolitas o rosquillas con la masa.",
+                    "Precalentar el horno.",
+                    "Hornear hasta que estén dorados y cocidos por dentro."
+                ]
+            },
+            "chipaguazu": {
+                title: "Chipaguazú",
+                category: "Entradas / Acompañamiento",
+                ingredients: [
+                    { name: "Maíz", quantity: "1500", unit: "g" },
+                    { name: "Mantequilla", quantity: "450", unit: "g" },
+                    { name: "Leche", quantity: "375", unit: "ml" },
+                    { name: "Aceite", quantity: "45", unit: "ml" },
+                    { name: "Cebolla", quantity: "500", unit: "g" },
+                    { name: "Huevos", quantity: "8", unit: "unidades" },
+                    { name: "Mozzarella", quantity: "500", unit: "g" },
+                    { name: "Sal", quantity: "20", unit: "g" }
+                ],
+                process: [
+                    "Procesar el maíz (fresco o desgranado).",
+                    "Picar finamente la cebolla y saltear en un poco de aceite hasta que esté transparente.",
+                    "En un bol grande, mezclar el maíz procesado, la mantequilla derretida, la leche, el aceite, la cebolla salteada, los huevos, la mozzarella rallada y la sal.",
+                    "Verter la mezcla en una fuente para horno engrasada.",
+                    "Hornear a temperatura media hasta que esté dorado y cuajado por completo."
+                ]
+            },
+            "escabeche": {
+                title: "Escabeche de Berenjena",
+                category: "Entradas / Conserva",
+                ingredients: [
+                    { name: "Berenjena", quantity: "500", unit: "g" },
+                    { name: "Zanahoria", quantity: "600", unit: "g" },
+                    { name: "Cebolla morada", quantity: "600", unit: "g" },
+                    { name: "Aceite", quantity: "100", unit: "ml" },
+                    { name: "Perejil", quantity: "100", unit: "g" },
+                    { name: "Vinagre", quantity: "100", unit: "g" },
+                    { name: "Ajo", quantity: "60", unit: "g" },
+                    { name: "Sal", quantity: "al gusto", unit: "" },
+                    { name: "Pimienta", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "Cortar las berenjenas en rodajas o cubos, salar y dejar reposar para que suelten el amargor. Enjuagar y escurrir.",
+                    "Cortar la zanahoria y la cebolla morada en julianas. Picar el ajo y el perejil.",
+                    "En una olla, combinar el aceite, el vinagre, el ajo, el perejil, las zanahorias y las cebollas. Cocinar hasta que las verduras estén ligeramente tiernas.",
+                    "Añadir las berenjenas y cocinar todo junto a fuego lento hasta que todas las verduras estén cocidas. Sazonar con sal y pimienta al gusto.",
+                    "Dejar enfriar y guardar en un recipiente hermético en el refrigerador. Los sabores se intensifican con el reposo."
+                ]
+            },
+            "alcachofas": {
+                title: "Alcachofras, Bresaola, Ricota y Laranja",
+                category: "Saladas",
+                price: "17€",
+                ingredients: [
+                    { name: "Alcachofas (corazones)", quantity: "100", unit: "g" },
+                    { name: "Mezcla de verdes (rúcula y espinaca)", quantity: "40", unit: "g" },
+                    { name: "Bresaola (lonchas de carne curada)", quantity: "20", unit: "g" },
+                    { name: "Ricota", quantity: "50", unit: "g" },
+                    { name: "Naranja", quantity: "1", unit: "unidad" },
+                    { name: "Aceite de oliva (para la vinagreta)", quantity: "5", unit: "ml" },
+                    { name: "Jugo de naranja, vinagre balsámico, sal, pimienta", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "Disponer una base de hojas verdes en el plato.",
+                    "Cortar las alcachofas en cuartos y la naranja en gajos o supremas (sin piel ni membranas).",
+                    "Colocar sobre las hojas verdes las lonchas de bresaola, los gajos de naranja y los corazones de alcachofa.",
+                    "Distribuir pequeñas cucharadas de ricota sobre la ensalada.",
+                    "Preparar una vinagreta emulsionando aceite de oliva, jugo de naranja, sal y pimienta. Alternativamente, usar vinagre balsámico.",
+                    "Aderezar y servir de inmediato."
+                ]
+            },
+            "tomates-conf": {
+                title: "Tomates Confitados, Polenta, Tapenade de Azeitonas y Mozzarella de Búfala",
+                category: "Saladas",
+                price: "17€",
+                ingredients: [
+                    { name: "Tomate cherry", quantity: "160", unit: "g" },
+                    { name: "Mozzarella de búfala fresca", quantity: "125", unit: "g" },
+                    { name: "Sémola de maíz (para la polenta)", quantity: "50", unit: "g" },
+                    { name: "Leche o caldo de verduras (para la polenta)", quantity: "150", unit: "ml" },
+                    { name: "Aceitunas negras (para el tapenade)", quantity: "35", unit: "g" },
+                    { name: "Ajo (para el tapenade)", quantity: "20", unit: "g" },
+                    { name: "Hierbas aromáticas, azúcar, aceite de oliva, alcaparras, anchoas (opcional)", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "**Tomates Confitados:** Cortar tomates cherry por la mitad, colocar en una bandeja de horno con aceite de oliva, hierbas aromáticas y un toque de azúcar. Hornear a baja temperatura (aproximadamente 120°C) por 1-2 horas hasta que estén blandos y caramelizados.",
+                    "**Polenta:** Preparar una polenta cremosa con caldo de verduras (y/o leche), cocinando lentamente la sémola de maíz. Extender la polenta en una bandeja y dejar enfriar hasta que se solidifique. Cortar la polenta en cubos o círculos y freírlos o dorarlos a la parrilla hasta que estén crujientes por fuera.",
+                    "**Tapenade:** Elaborar el tapenade triturando aceitunas negras, alcaparras, ajo y aceite de oliva hasta obtener una pasta. Las anchoas son opcionales.",
+                    "**Montaje del Plato:** Disponer los cubos de polenta crujiente como base. Colocar encima la mozzarella de búfala fresca, una cucharada de tapenade y los tomates confitados. Aderezar con aceite de oliva."
+                ]
+            },
+            "legumbres": {
+                title: "Legumbres Asadas, Burrata Fresca y Base de Rúcula",
+                category: "Saladas",
+                price: "18€",
+                ingredients: [
+                    { name: "Berenjena", quantity: "150", unit: "g" },
+                    { name: "Courgette (calabacín)", quantity: "100", unit: "g" },
+                    { name: "Pimiento Rojo", quantity: "50", unit: "g" },
+                    { name: "Pimiento Verde", quantity: "50", unit: "g" },
+                    { name: "Calabaza", quantity: "100", unit: "g" },
+                    { name: "Cebolla Morada", quantity: "50", unit: "g" },
+                    { name: "Tomate Cherry", quantity: "100", unit: "g" },
+                    { name: "Rúcula", quantity: "50", unit: "g" },
+                    { name: "Burrata", quantity: "1", unit: "unidad" },
+                    { name: "Aceite de Oliva", quantity: "15", unit: "ml" },
+                    { name: "Vinagre Balsámico", quantity: "10", unit: "ml" },
+                    { name: "Sal, especias (pimentón, comino)", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "**Legumbres Asadas:** Cortar todos los vegetales y mezclarlos con especias como pimentón, comino, sal y aceite de oliva. Extender en una bandeja de horno y asar hasta que estén ligeramente crujientes.",
+                    "**Montaje del Plato:** Servir una base de rúcula fresca y colocar las legumbres asadas encima.",
+                    "Abrir la burrata fresca y colocarla delicadamente en el centro del plato. La burrata se desparramará, revelando su cremosidad interior.",
+                    "Aderezar el conjunto con una vinagreta balsámica simple o solo un buen aceite de oliva virgen extra."
+                ]
+            },
+            "pescado": {
+                title: "Pescado del Día",
+                category: "Principales",
+                price: "19€",
+                ingredients: [
+                    { name: "Filete de pescado (salmón, mero, etc.)", quantity: "al gusto", unit: "" },
+                    { name: "Sal gruesa, pimienta, hierbas, aceite de oliva (para el sazonado)", quantity: "al gusto", unit: "" },
+                    { name: "Mantequilla, jugo de limón, vino blanco y perejil picado (para la salsa)", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Mise en Place:** Sazonar el filete de pescado con sal gruesa y pimienta. Para un sabor más complejo, se puede añadir una mezcla de hierbas y un chorrito de aceite de oliva.",
+                    "**Cocción a la Parrilla/Plancha:** Precalentar la parrilla o la plancha a una temperatura media-alta.",
+                    "Colocar el pescado con la piel hacia abajo y cocinar hasta que la piel esté crujiente y la carne esté casi cocida.",
+                    "Dar la vuelta al filete y cocinar por el otro lado. El punto de cocción ideal es cuando el pescado se desmenuza con facilidad, pero aún conserva su jugosidad.",
+                    "**Salsa Estándar:** Preparar una salsa de limón y mantequilla. Fundir mantequilla, añadir jugo de limón, un poco de vino blanco y perejil picado.",
+                    "**Emplatado y Guarnición:** Servir el pescado con la salsa por encima y los acompañamientos del día."
+                ]
+            },
+            "ossobuco": {
+                title: "Ossobuco Estufado a Baja Temperatura con Polenta Cremosa",
+                category: "Principales",
+                price: "22€",
+                ingredients: [
+                    { name: "Rodajas de osobuco", quantity: "al gusto", unit: "" },
+                    { name: "Sal, pimienta, harina, aceite de oliva, mirepoix (zanahoria, cebolla, apio), vino tinto, puré de tomates en conserva, caldo de res o vegetales", quantity: "al gusto", unit: "" },
+                    { name: "Polenta instantánea con caldo, mantequilla y queso parmesano (para la polenta)", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Para el Ossobuco:** Salpimentar y enharinar ligeramente las rodajas de ossobuco. Dorarlas en una olla de hierro a fuego alto hasta que tengan una costra dorada.",
+                    "Retirar la carne y pochar un *mirepoix* (zanahoria, cebolla, apio) en la misma olla.",
+                    "Añadir un buen vino tinto, desglasar el fondo y cocinar hasta que el alcohol se evapore.",
+                    "Incorporar puré de tomate o tomates en conserva, caldo de res o de vegetales y las rodajas de ossobuco.",
+                    "Llevar a un hervor suave y luego estofar a baja temperatura (aproximadamente 150°C) por 3-4 horas, o hasta que la carne esté extremadamente tierna y se desprenda del hueso.",
+                    "**Para la Polenta Cremosa:** Calentar un caldo (de pollo o verduras) en una olla. Cuando rompa el hervor, añadir la polenta instantánea en forma de lluvia, batiendo constantemente para evitar grumos.",
+                    "Reducir el fuego y cocinar, removiendo, hasta que la polenta alcance la consistencia deseada.",
+                    "Al final, incorporar una generosa cantidad de mantequilla y queso parmesano rallado para una textura extra cremosa.",
+                    "**Emplatado:** Servir el ossobuco con su salsa de estofado y una generosa porción de polenta cremosa al lado."
+                ]
+            },
+            "sorrentinos": {
+                title: "Sorrentinos de Brócolos con Creme Gorgonzola y Amêndoas Torradas",
+                category: "Pastas",
+                price: "18€",
+                ingredients: [
+                    { name: "Sorrentinos de brócoli", quantity: "al gusto", unit: "" },
+                    { name: "Queso gorgonzola", quantity: "150", unit: "g" },
+                    { name: "Leche o crema", quantity: "100", unit: "ml" },
+                    { name: "Almendras laminadas", quantity: "al gusto", unit: "" },
+                    { name: "Sal, pimienta y aceite de oliva", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Preparación de la Salsa Gorgonzola:** En una cazuela, calentar la leche o crema a fuego lento. Añadir el queso gorgonzola en trozos y dejar que se derrita, removiendo constantemente. Sazonar con pimienta.",
+                    "**Preparación de las Almendras:** Tostar las almendras laminadas en una sartén seca a fuego medio hasta que estén doradas y fragantes.",
+                    "**Cocción de la Pasta:** Cocinar los sorrentinos en abundante agua hirviendo con sal hasta que estén al dente, siguiendo las instrucciones del fabricante.",
+                    "Escurrir la pasta y pasarla a la sartén con la salsa de gorgonzola. Mezclar suavemente para que se impregnen.",
+                    "**Emplatado:** Servir los sorrentinos en un plato hondo. Espolvorear las almendras tostadas por encima."
+                ]
+            },
+            "ravioles": {
+                title: "Raviolis de Abóbora, Manteiga de Sálvia y Shiitakes",
+                category: "Pastas",
+                price: "18€",
+                ingredients: [
+                    { name: "Ravioles de calabaza", quantity: "al gusto", unit: "" },
+                    { name: "Calabaza", quantity: "1000", unit: "g" },
+                    { name: "Parmesano", quantity: "250", unit: "g" },
+                    { name: "Pan rallado o ricota", quantity: "160", unit: "g" },
+                    { name: "Nuez moscada", quantity: "4", unit: "g" },
+                    { name: "Mozzarella", quantity: "75", unit: "g" },
+                    { name: "Huevos", quantity: "5", unit: "unidades" },
+                    { name: "Mantequilla", quantity: "200", unit: "g" },
+                    { name: "Hojas frescas de salvia", quantity: "10", unit: "g" },
+                    { name: "Shiitake", quantity: "250", unit: "g" },
+                    { name: "Aceite de oliva, ajo, sal, pimienta", quantity: "al gusto", unit: "" }
+                ],
+                process: [
+                    "**Relleno de Calabaza:** Asar la calabaza al horno hasta que esté muy blanda. Triturar la pulpa y mezclar con parmesano, pan rallado (o ricota), sal, pimienta, nuez moscada, mozzarella y huevos.",
+                    "**Salsa:** En una sartén, fundir una buena cantidad de mantequilla a fuego medio-bajo. Añadir hojas frescas de salvia y cocinar hasta que la mantequilla adquiera un color avellana y la salvia se vuelva crujiente.",
+                    "En otra sartén, saltear los shiitakes laminados en aceite de oliva y ajo hasta que estén dorados.",
+                    "Escurrir los ravioles y añadirlos a la sartén con la mantequilla de salvia. Mezclar suavemente.",
+                    "**Emplatado:** Servir los ravioles y añadir los shiitakes salteados por encima."
+                ]
+            },
+            "cavatelli": {
+                title: "Cavatelli con Ragu de Novilho Argentino",
+                category: "Pastas",
+                price: "19€",
+                ingredients: [
+                    { name: "Novillo argentino (paleta, cuello o pierna)", quantity: "800", unit: "g" },
+                    { name: "Cavatelli (o ñoquis)", quantity: "650", unit: "g" },
+                    { name: "Cebolla", quantity: "140", unit: "g" },
+                    { name: "Zanahoria", quantity: "140", unit: "g" },
+                    { name: "Apio", quantity: "50", unit: "g" },
+                    { name: "Tomates en conserva", quantity: "400", unit: "g" },
+                    { name: "Vino tinto", quantity: "200", unit: "ml" },
+                    { name: "Caldo de res", quantity: "500", unit: "ml" },
+                    { name: "Aceite de oliva, sal y pimienta", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Ragú:** Cortar la carne de novillo en cubos de 5 cm. Salpimentar generosamente.",
+                    "En una olla de fondo grueso, dorar la carne por todos los lados en aceite de oliva. Retirar y reservar.",
+                    "En la misma olla, sofreír la cebolla, zanahoria y apio picados finamente hasta que se ablanden.",
+                    "Añadir el vino tinto y desglasar el fondo, raspando los jugos pegados. Cocinar hasta que el alcohol se evapore.",
+                    "Incorporar los tomates en conserva y el caldo de res.",
+                    "Regresar la carne a la olla, llevar a un hervor suave, luego reducir el fuego al mínimo. Tapar y cocinar a fuego lento por 3-4 horas, o hasta que la carne se pueda desmenuzar con un tenedor.",
+                    "Retirar la carne y desmenuzarla con un tenedor, luego devolverla a la salsa. Sazonar al gusto.",
+                    "**Pasta:** Cocinar los cavatelli en abundante agua hirviendo con sal por 4-5 minutos, hasta que estén al dente.",
+                    "Escurrir los cavatelli, reservando un poco del agua de cocción, y transferirlos al ragú.",
+                    "Mezclar la pasta con la salsa, añadiendo el agua reservada si es necesario para crear una textura más cremosa y que la pasta absorba los sabores del ragú.",
+                    "**Emplatado:** Servir el plato y espolvorear con queso parmesano rallado."
+                ]
+            },
+            "gnocchi": {
+                title: "Gnocchi de Batata Dulce",
+                category: "Pastas",
+                ingredients: [
+                    { name: "Batata dulce", quantity: "1000", unit: "g" },
+                    { name: "Harina", quantity: "500", unit: "g" },
+                    { name: "Sal", quantity: "20", unit: "g" },
+                    { name: "Pimienta", quantity: "4", unit: "g" },
+                    { name: "Nuez moscada", quantity: "5", unit: "g" },
+                    { name: "Huevos", quantity: "2", unit: "unidades" }
+                ],
+                process: [
+                    "Cocinar la batata dulce hasta que esté muy tierna (hervida o asada). Pelar y hacer un puré. Dejar enfriar.",
+                    "En un bol, mezclar el puré de batata dulce con los huevos, la sal, la nuez moscada y una cantidad razonable de pimienta.",
+                    "Añadir gradualmente la harina y mezclar hasta obtener una masa suave y maleable, pero no pegajosa. Evitar amasar en exceso.",
+                    "Dividir la masa en porciones y enrollar cada porción en cilindros largos. Cortar los cilindros en trozos pequeños (gnocchi).",
+                    "Si se desea, pasar cada gnocchi por un tenedor para crear las clásicas ranuras.",
+                    "Cocinar los gnocchi en abundante agua hirviendo con sal hasta que floten a la superficie.",
+                    "Servir con la salsa deseada (no especificada)."
+                ]
+            },
+            "focaccia": {
+                title: "Focaccia",
+                category: "Panadería",
+                ingredients: [
+                    { name: "Harina de trigo", quantity: "2000", unit: "g" },
+                    { name: "Agua", quantity: "1350", unit: "ml" },
+                    { name: "Sal", quantity: "75", unit: "g" },
+                    { name: "Aceite de oliva", quantity: "100", unit: "ml" },
+                    { name: "Levadura", quantity: "20", unit: "g" }
+                ],
+                process: [
+                    "Disolver la levadura en una parte del agua tibia.",
+                    "En un bol grande, mezclar la harina con la sal.",
+                    "Añadir la levadura disuelta, el resto del agua y el aceite de oliva.",
+                    "Amasar hasta obtener una masa elástica y suave.",
+                    "Dejar levar la masa en un lugar cálido hasta que duplique su tamaño.",
+                    "Extender la masa en una bandeja de horno engrasada, presionando con los dedos para crear hoyuelos.",
+                    "Dejar levar de nuevo por un corto período.",
+                    "Rociar con aceite de oliva y espolvorear sal marina (opcionalmente romero u otras hierbas).",
+                    "Hornear en horno precalentado hasta que esté dorada y cocida."
+                ]
+            },
+            "pimiento": {
+                title: "Pimento, Provolone y Ovo Frito",
+                category: "Acompañamientos",
+                price: "5€",
+                ingredients: [
+                    { name: "Pimientos (o morrones)", quantity: "al gusto", unit: "" },
+                    { name: "Trozos de queso provolone", quantity: "al gusto", unit: "" },
+                    { name: "Huevo para freír", quantity: "1", unit: "unidad" }
+                ],
+                process: [
+                    "Cortar los pimientos (o morrones) por la mitad, retirar las semillas y las partes blancas.",
+                    "Colocar los pimientos en la parrilla o en una sartén a fuego medio-alto por unos 5 minutos, con la parte cortada hacia abajo, hasta que se doren.",
+                    "Retirar los pimientos y rellenarlos con queso provolone en trozos.",
+                    "Volver a la parrilla y cocinar a fuego medio por 12-15 minutos, hasta que el queso se haya derretido por completo.",
+                    "Mientras tanto, freír un huevo en una sartén con aceite hasta que la clara esté bien cocida y la yema permanezca líquida.",
+                    "Retirar el pimiento relleno del fuego y colocar el huevo frito encima. Sazonar con sal y pimienta."
+                ]
+            },
+            "arroz": {
+                title: "Arroz de Cenoura y Tocino",
+                category: "Acompañamientos",
+                price: "6€",
+                ingredients: [
+                    { name: "Arroz blanco cocido", quantity: "2-4", unit: "tazas" },
+                    { name: "Tocino en cubitos", quantity: "150", unit: "g" },
+                    { name: "Zanahoria rallada", quantity: "1/2", unit: "taza" },
+                    { name: "Cebollita de verdeo o cambray picada", quantity: "5", unit: "unidades" },
+                    { name: "Aceite de sésamo", quantity: "1/2", unit: "cdta" },
+                    { name: "Salsa china (soya)", quantity: "al gusto", unit: "" },
+                    { name: "Huevos batidos (opcional)", quantity: "2", unit: "unidades" },
+                ],
+                process: [
+                    "Cortar el tocino en cubos pequeños y freírlo en una sartén hasta que esté tostado y crujiente. Retirar y reservar.",
+                    "En la misma sartén, retirar el exceso de grasa y añadir el cebollín (o cebollita cambray) picado y la zanahoria rallada. Sofreír por 2 minutos.",
+                    "Hacer un espacio en el centro de la sartén y añadir el arroz cocido. Dorar el arroz por 2 minutos, luego mezclar todo.",
+                    "Incorporar el tocino reservado, la salsa china y el aceite de sésamo. Mezclar bien.",
+                    "Si se utiliza, agregar los huevos batidos, revolver y servir tibio."
+                ]
+            },
+            "batata": {
+                title: "Batata Assada o Batata Doce Assada",
+                category: "Acompañamientos",
+                price: "4€",
+                ingredients: [
+                    { name: "Batatas o batatas dulces", quantity: "al gusto", unit: "" },
+                    { name: "Sal y mantequilla", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "Seleccionar batatas o batatas dulces de tamaño mediano y uniforme. Lavarlas bien, pero no pelarlas, ya que la piel ayuda a retener la humedad durante la cocción.",
+                    "Pincharlas varias veces con un tenedor para permitir que el vapor escape.",
+                    "Envolver cada batata en papel de aluminio.",
+                    "Hornear a 200°C por 45-60 minutos, o hasta que estén blandas al tacto. También pueden asarse directamente en la parrilla, lejos del fuego directo, por un tiempo similar.",
+                    "Servir las batatas enteras o cortadas por la mitad, con un toque de sal y mantequilla."
+                ]
+            },
+            "polenta-grat": {
+                title: "Polenta gratinada",
+                category: "Acompañamientos",
+                price: "5€",
+                ingredients: [
+                    { name: "Agua o caldo de vegetales", quantity: "1", unit: "litro" },
+                    { name: "Polenta instantánea", quantity: "250", unit: "g (aprox.)" },
+                    { name: "Sal y queso rallado", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Preparación de la Polenta:** En una olla, calentar 1 litro de agua o caldo de vegetales con sal. Cuando hierva, añadir la polenta instantánea en forma de lluvia (aproximadamente 250 g), revolviendo vigorosamente con un batidor para evitar grumos.",
+                    "Cocinar a fuego bajo, removiendo constantemente, por 2-3 minutos, hasta que espese.",
+                    "Verter la polenta en una fuente de horno. Nivelar la superficie y espolvorear generosamente con queso rallado (parmesano, mozzarella o una mezcla de quesos).",
+                    "Gratinar en un horno precalentado a 200°C o bajo la parrilla hasta que el queso esté derretido y burbujeante, y la superficie esté dorada."
+                ]
+            },
+            "salada": {
+                title: "Ensalada",
+                category: "Acompañamientos",
+                price: "4€",
+                ingredients: [
+                    { name: "Lechuga criolla o mantecosa", quantity: "1", unit: "unidad" },
+                    { name: "Tomate", quantity: "2", unit: "unidades" },
+                    { name: "Cebolla morada", quantity: "1/2", unit: "unidad" },
+                    { name: "Aceite de oliva, vinagre de vino, sal y pimienta", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "Lavar y secar bien las hojas de lechuga.",
+                    "Cortar los tomates en gajos o rodajas.",
+                    "Cortar la cebolla morada en finas julianas.",
+                    "Mezclar todos los ingredientes en un bol grande.",
+                    "**Aderezo (Vinagreta Estándar):** En un recipiente aparte, emulsionar 3 partes de aceite de oliva con 1 parte de vinagre de vino. Sazonar con sal y pimienta.",
+                    "Aderezar la ensalada justo antes de servir para evitar que las hojas se marchiten."
+                ]
+            },
+            "chimichurri": {
+                title: "Chimichurri",
+                category: "Acompañamientos / Salsas",
+                ingredients: [
+                    { name: "Perejil fresco", quantity: "1800", unit: "g" },
+                    { name: "Ajo", quantity: "200", unit: "g" },
+                    { name: "Ají molido", quantity: "30", unit: "g" },
+                    { name: "Orégano", quantity: "65", unit: "g" },
+                    { name: "Perejil seco", quantity: "300", unit: "g" },
+                    { name: "Sal", quantity: "50", unit: "g" },
+                    { name: "Aceite", quantity: "5000", unit: "ml" },
+                    { name: "Vinagre", quantity: "5000", unit: "ml" }
+                ],
+                process: [
+                    "Picar finamente el perejil fresco y el ajo.",
+                    "Mezclar con el resto de los ingredientes secos: ají molido, orégano, perejil seco y sal.",
+                    "Añadir el vinagre (de vino) y el aceite. (Nota: Las cantidades de aceite y vinagre son muy grandes, se asume que es una ficha para un gran volumen de producción).",
+                    "Dejar reposar por al menos 24 horas para que los sabores se integren."
+                ]
+            },
+            "carnes-arg": {
+                title: "Protocolos de Cocción de Carnes Argentinas",
+                category: "Carnes Argentinas",
+                details: {
+                    ojo_bife_chorizo: {
+                        name: "Ojo de Bife y Bife de Chorizo",
+                        seasoning: "Sal gruesa.",
+                        thickness: "3-5 cm.",
+                        cooking_times: {
+                            rare: "3-4 min.",
+                            medium_rare: "5-6 min.",
+                            well_done: "8-10 min."
+                        },
+                        rest_time: "5 min."
+                    },
+                    entranha_colita: {
+                        name: "Entraña y Colita de Cuadril",
+                        seasoning: "Sal gruesa.",
+                        thickness: "Más delgados que los bifes, cocinan más rápido.",
+                        cooking_times: {
+                            rare: "2-3 min.",
+                            medium_rare: "4-5 min."
+                        },
+                        rest_time: "3 min."
+                    },
+                    lomo: {
+                        name: "Lomo",
+                        seasoning: "Sal gruesa y pimienta.",
+                        thickness: "3-5 cm.",
+                        cooking_times: {
+                            rare: "2-3 min.",
+                            medium_rare: "4-5 min."
+                        },
+                        rest_time: "5 min."
+                    }
+                }
+            },
+            "brownie": {
+                title: "Brownie de chocolate, dulce de leche y merengue italiano",
+                category: "Sobremesa",
+                price: "7€",
+                ingredients: [
+                    { name: "Brownie de chocolate, dulce de leche, merengue italiano (con azúcar y claras de huevo)", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Brownie:** Preparar un brownie de chocolate denso. Cortar en porciones cuadradas.",
+                    "**Merengue Italiano:** Preparar un merengue italiano cocinando un almíbar de azúcar a punto de bola blanda ($115^\circ\text{C}$), y vertiéndolo lentamente sobre las claras de huevo batidas a punto de nieve, batiendo hasta que el merengue esté firme y brillante.",
+                    "**Montaje:** Servir un trozo de brownie tibio en un plato. Añadir una generosa cucharada de dulce de leche a un lado del brownie. Con una manga pastelera, decorar con el merengue italiano y flambear ligeramente con un soplete si se desea."
+                ]
+            },
+            "peras": {
+                title: "Peras Assadas em Vinho do Porto Unexpected con crema de mascarpone y pistacho",
+                category: "Sobremesa",
+                price: "6€",
+                ingredients: [
+                    { name: "Peras, vino de Oporto, canela en rama, clavo de olor, azúcar, queso mascarpone, vainilla y pistachos picados", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Peras Asadas:** Pelar y cortar las peras por la mitad. Retirar el corazón. En una cazuela, colocar las peras con vino de oporto, canela en rama, clavo de olor y un poco de azúcar. Cocinar a fuego lento hasta que las peras estén tiernas.",
+                    "**Crema de Mascarpone:** En un bol, batir el queso mascarpone con un poco de azúcar y un chorrito de vainilla hasta obtener una crema suave.",
+                    "**Montaje:** Servir una pera caliente o tibia con una cucharada de la crema de mascarpone al lado. Espolvorear pistachos picados por encima."
+                ]
+            },
+            "panacota": {
+                title: "Panacota de Baunilha y Ananás Grelhado",
+                category: "Sobremesa",
+                price: "6€",
+                ingredients: [
+                    { name: "Crema, azúcar, vainilla, hojas de gelatina (para la panacota)", quantity: "al gusto", unit: "" },
+                    { name: "Rodajas de ananá (piña), mantequilla derretida y azúcar morena (para la piña a la parrilla)", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Panacota:** En una olla, calentar crema, azúcar y vainilla. Hidratar hojas de gelatina en agua fría. Retirar la crema del fuego y añadir la gelatina escurrida, mezclando hasta que se disuelva. Verter la mezcla en moldes individuales y refrigerar por al menos 4 horas hasta que cuaje.",
+                    "**Ananá a la Parrilla:** Cortar rodajas de ananá (piña). Pincelarlas con mantequilla derretida y espolvorear azúcar morena. Cocinarlas en la parrilla o en una plancha caliente hasta que se caramelicen y se marquen.",
+                    "**Montaje:** Desmoldar la panacota en un plato y servir con una rodaja de ananá a la parrilla y un toque de caramelo o miel."
+                ]
+            },
+            "panqueque": {
+                title: "Panqueque de Maçã Caramelizada con Gelado",
+                category: "Sobremesa",
+                price: "7€",
+                ingredients: [
+                    { name: "Masa de panqueque (con harina, leche, huevo, mantequilla derretida, azúcar y sal)", quantity: "al gusto", unit: "" },
+                    { name: "Manzanas laminadas, mantequilla y 40g de azúcar para caramelo (para el relleno)", quantity: "al gusto", unit: "" },
+                    { name: "Helado de vainilla, dulce de leche o crema batida (para el acompañamiento)", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Masa:** Licuar todos los ingredientes de la masa de panqueque. Refrigerar por 30 minutos.",
+                    "**Manzanas Caramelizadas:** En una sartén, derretir una cucharadita de mantequilla y añadir 40 g de azúcar para formar un caramelo. Distribuir láminas finas de manzana sobre el caramelo.",
+                    "**Cocción:** Cocinar las manzanas por un par de minutos y luego verter una capa delgada de la masa de panqueque encima. Tapar la sartén para que el panqueque se cocine por encima.",
+                    "**Montaje:** Desmoldar el panqueque con cuidado. Servir tibio, acompañado de una bola de helado y, opcionalmente, con azúcar glas o dulce de leche."
+                ]
+            },
+            "flan": {
+                title: "Flan de Dulce de Leche y Chantilly",
+                category: "Sobremesa",
+                price: "6€",
+                ingredients: [
+                    { name: "Dulce de leche, huevos, leche, azúcar y esencia de vainilla (para el flan)", quantity: "al gusto", unit: "" },
+                    { name: "Azúcar y 4 cucharadas de agua (para el caramelo)", quantity: "al gusto", unit: "" },
+                    { name: "Crema de leche y 1 cucharada de azúcar (para la chantilly)", quantity: "al gusto", unit: "" },
+                ],
+                process: [
+                    "**Caramelo:** En una cacerola, derretir el azúcar con 4 cucharadas de agua hasta obtener un caramelo rubio claro. Verter en el molde del flan y dejar enfriar.",
+                    "**Mezcla del Flan:** En un bol, mezclar sin batir los huevos, el azúcar, la esencia de vainilla y la leche. Colar la mezcla para eliminar impurezas.",
+                    "**Cocción:** Verter la mezcla en el molde acaramelado. Colocar el molde en una bandeja de horno con agua caliente (a baño maría). Hornear a temperatura baja por aproximadamente 1 hora, o hasta que el flan haya cuajado.",
+                    "**Enfriado y Servicio:** Dejar enfriar a temperatura ambiente y luego refrigerar por un mínimo de 4 horas. Batir la crema de leche con una cucharada de azúcar para hacer la crema chantilly. Desmoldar el flan y servir con dulce de leche y la crema batida."
+                ]
+            },
+            "fernet": {
+                title: "Fernet Tónico y Fernet Tati",
+                category: "Coctelería",
+                details: {
+                    tonic: {
+                        name: "Fernet Tónico",
+                        price: "8,5€",
+                        ingredients: [
+                            { name: "Fernet", quantity: "60", unit: "ml (1 parte)" },
+                            { name: "Agua tónica", quantity: "200", unit: "ml (3 partes)" },
+                            { name: "Hielo", quantity: "150", unit: "g" },
+                            { name: "Rodaja de limón o naranja", quantity: "1", unit: "para decorar" }
+                        ],
+                        process: [
+                            "Llenar un vaso alto con abundante hielo hasta el tope.",
+                            "Verter una parte de Fernet Branca sobre el hielo.",
+                            "Completar el vaso con tres partes de agua tónica bien fría, vertiéndola lentamente para preservar la efervescencia.",
+                            "Remover suavemente con una cuchara de bar para integrar los ingredientes sin perder las burbujas.",
+                            "Decorar con una rodaja de limón o naranja."
+                        ]
+                    },
+                    tati: {
+                        name: "Fernet Tati",
+                        price: "9€",
+                        ingredients: [
+                            { name: "Fernet Branca", quantity: "45", unit: "ml (1,5 oz)" },
+                            { name: "Café frío o cold brew", quantity: "45", unit: "ml (1,5 oz)" },
+                            { name: "Jarabe de frambuesa", quantity: "22", unit: "ml (0,75 oz)" },
+                            { name: "Jarabe de almendras (horchata)", quantity: "15", unit: "ml (0,5 oz)" },
+                            { name: "Anís estrellado", quantity: "para decorar", unit: "" }
+                        ],
+                        process: [
+                            "En una coctelera, verter el Fernet, el café, el jarabe de frambuesa y el jarabe de almendras.",
+                            "Llenar con hielo y agitar vigorosamente durante unos 15 segundos hasta que la coctelera esté bien fría.",
+                            "Servir la mezcla sin hielo en una copa tipo snifter.",
+                            "Decorar con un anís estrellado rallado o un anís estrellado entero."
+                        ]
+                    },
+                     cola: {
+                        name: "Fernet Cola",
+                        price: "al gusto",
+                        ingredients: [
+                            { name: "Fernet", quantity: "60", unit: "ml" },
+                            { name: "Coca Cola", quantity: "200", unit: "ml" },
+                            { name: "Hielos", quantity: "150", unit: "g" }
+                        ],
+                        process: [
+                            "Llenar un vaso alto con hielo.",
+                            "Verter el Fernet sobre el hielo.",
+                            "Completar el vaso con Coca Cola.",
+                            "Remover suavemente."
+                        ]
+                    }
+                }
+            },
+            "porto": {
+                title: "Porto Cocktails by Cockburn’s",
+                category: "Coctelería",
+                details: {
+                    classic_tonic: {
+                        name: "Tónica de Porto Clásica",
+                        price: "7€",
+                        ingredients: [
+                            { name: "Oporto ('White Heights' Porto)", quantity: "50", unit: "ml" },
+                            { name: "Agua tónica", quantity: "150", unit: "ml" },
+                            { name: "Rodaja de lima o limón", quantity: "20", unit: "g" },
+                            { name: "Hojas de menta", quantity: "10", unit: "g" },
+                            { name: "Hielo", quantity: "100", unit: "g" },
+                        ],
+                        process: [
+                            "Llenar un vaso alto con abundante hielo.",
+                            "Verter el oporto blanco hasta llenar un tercio del vaso.",
+                            "Completar el vaso con agua tónica.",
+                            "Exprimir una rodaja de lima o limón en el vaso.",
+                            "Remover suavemente y decorar con una ramita de menta."
+                        ]
+                    },
+                    tawny: {
+                        name: "Tawny & Ginger (Adaptación)",
+                        price: "8,5€",
+                        ingredients: [
+                            { name: "Porto 'Tawny Eyes' de Cockburn", quantity: "60", unit: "ml" },
+                            { name: "Monin Albaricoque", quantity: "15", unit: "ml" },
+                            { name: "Jugo de limón", quantity: "15", unit: "ml" },
+                            { name: "Espumante", quantity: "90", unit: "ml" },
+                            { name: "Hielo", quantity: "abundante", unit: "" },
+                        ],
+                        process: [
+                            "En una coctelera, añadir el oporto Tawny, el Monin Albarque y el jugo de limón.",
+                            "Llenar con hielo y agitar hasta que la mezcla esté bien fría.",
+                            "Colar la mezcla en una copa flute o una copa de vino.",
+                            "Completar con espumante."
+                        ]
+                    },
+                    bliss: {
+                        name: "Porto Bliss",
+                        price: "8€",
+                        ingredients: [
+                            { name: "Porto 'White Heights' de Cockburn", quantity: "60", unit: "ml" },
+                            { name: "Refresco de toronja", quantity: "al gusto", unit: "" },
+                            { name: "Rodaja de toronja (para decorar)", quantity: "al gusto", unit: "" },
+                            { name: "Hielo", quantity: "abundante", unit: "" },
+                        ],
+                        process: [
+                            "Llenar un vaso alto con hielo.",
+                            "Verter 60 ml de Porto 'White Heights' de Cockburn.",
+                            "Completar el vaso con refresco de toronja bien frío.",
+                            "Decorar con una rodaja de toronja."
+                        ]
+                    },
+                    pink_delight: {
+                        name: "Delicia Rosa",
+                        price: "8€",
+                        ingredients: [
+                            { name: "Porto 'White Heights' de Cockburn", quantity: "60", unit: "ml" },
+                            { name: "Refresco de limonada (con gas)", quantity: "90", unit: "ml" },
+                            { name: "Aceituna (para decorar)", quantity: "1", unit: "unidad" },
+                            { name: "Hielo", quantity: "abundante", unit: "" },
+                        ],
+                        process: [
+                            "En un vaso alto con hielo, verter el oporto blanco.",
+                            "Completar con refresco de limonada.",
+                            "Decorar con una aceituna en el fondo."
+                        ]
+                    },
+                    porto_fizz: {
+                        name: "Olivetto Porto Fizz",
+                        price: "8€",
+                        ingredients: [
+                            { name: "Porto 'White Heights' de Cockburn", quantity: "45", unit: "ml" },
+                            { name: "Vodka", quantity: "15", unit: "ml" },
+                            { name: "Cerveza de jengibre", quantity: "90", unit: "ml" },
+                            { name: "Zumo de limón", quantity: "15", unit: "ml" },
+                            { name: "Aceite de oliva", quantity: "1/4", unit: "cdta" },
+                            { name: "Hielo", quantity: "abundante", unit: "" },
+                        ],
+                        process: [
+                            "En una coctelera con hielo, verter el oporto blanco, el vodka y el jugo de limón.",
+                            "Agitar vigorosamente por unos segundos.",
+                            "Colar la mezcla en un vaso alto con hielo.",
+                            "Completar el vaso con Cerveza de jengibre.",
+                            "Verter delicadamente el aceite de oliva por la superficie, lo que creará un perfil aromático distintivo."
+                        ]
+                    },
+                }
+            },
+            "sangria": {
+                title: "Sangría",
+                category: "Coctelería / Sangrías",
+                details: {
+                    base: {
+                        name: "Ingredientes Base de Calda de Sangría",
+                        ingredients: [
+                            { name: "Martini Rosso", quantity: "400", unit: "ml" },
+                            { name: "Vodka", quantity: "400", unit: "ml" },
+                            { name: "Triple Seco", quantity: "400", unit: "ml" },
+                            { name: "Licor Beirão", quantity: "200", unit: "ml" }
+                        ],
+                        process: ["Mezclar todos los licores para crear una base de sangría concentrada."]
+                    },
+                    copa: {
+                        name: "Sangría (por Copa)",
+                        price: "Al gusto",
+                        ingredients: [
+                            { name: "Calda de sangría", quantity: "1", unit: "unidad" },
+                            { name: "Vino", quantity: "150", unit: "ml" },
+                            { name: "7Up", quantity: "50", unit: "ml" },
+                            { name: "Hojas de menta", quantity: "10", unit: "g" },
+                            { name: "Rodaja de naranja", quantity: "20", unit: "g" },
+                            { name: "Rodaja de limón", quantity: "20", unit: "g" },
+                            { name: "Uva", quantity: "20", unit: "g" },
+                            { name: "Fresa", quantity: "20", unit: "g" },
+                            { name: "Manzana (fatia)", quantity: "20", unit: "g" },
+                            { name: "Hielo", quantity: "100", unit: "g" }
+                        ],
+                        process: [
+                            "En una copa grande, colocar las frutas y las hojas de menta.",
+                            "Añadir la 'Calda de sangría' y el vino.",
+                            "Completar con 7Up y abundante hielo.",
+                            "Remover suavemente."
+                        ]
+                    },
+                    jarra_vino: {
+                        name: "Sangría (Jarra con Vino)",
+                        price: "Al gusto",
+                        ingredients: [
+                            { name: "Calda de sangría", quantity: "2", unit: "unidades" },
+                            { name: "Vino (blanco o tinto)", quantity: "600", unit: "ml" },
+                            { name: "7Up", quantity: "100", unit: "ml" },
+                            { name: "Hojas de menta", quantity: "20", unit: "g" },
+                            { name: "Rodaja de naranja", quantity: "40", unit: "g" },
+                            { name: "Rodaja de limón", quantity: "40", unit: "g" },
+                            { name: "Uva", quantity: "40", unit: "g" },
+                            { name: "Fresa", quantity: "40", unit: "g" },
+                            { name: "Manzana", quantity: "40", unit: "g" },
+                            { name: "Hielo", quantity: "200", unit: "g" },
+                            { name: "Azúcar", quantity: "al gusto", unit: "(opcional)"},
+                            { name: "Brandy o licor de frutas", quantity: "al gusto", unit: "(opcional)"}
+                        ],
+                        process: [
+                            "En una jarra grande, colocar las frutas y las hojas de menta. Opcionalmente, añadir azúcar y mezclar.",
+                            "Verter la 'Calda de sangría' y el vino. Si se desea, añadir brandy o licor de frutas.",
+                            "Dejar reposar en el refrigerador por al menos una hora para que los sabores se integren.",
+                            "Justo antes de servir, añadir abundante hielo y el 7Up."
+                        ]
+                    },
+                    jarra_espumante: {
+                        name: "Sangría (Jarra con Espumante)",
+                        price: "Al gusto",
+                        ingredients: [
+                            { name: "Calda de sangría", quantity: "2", unit: "unidades" },
+                            { name: "Espumante (o cava brut)", quantity: "600", unit: "ml" },
+                            { name: "Hojas de menta", quantity: "20", unit: "g" },
+                            { name: "Rodaja de naranja", quantity: "40", unit: "g" },
+                            { name: "Rodaja de limón", quantity: "40", unit: "g" },
+                            { name: "Uva", quantity: "40", unit: "g" },
+                            { name: "Fresa", quantity: "40", unit: "g" },
+                            { name: "Manzana", quantity: "40", unit: "g" },
+                            { name: "Hielo", quantity: "200", unit: "g" }
+                        ],
+                        process: [
+                            "En una jarra grande, colocar las frutas y las hojas de menta.",
+                            "Verter la 'Calda de sangría'.",
+                            "Justo antes de servir, agregar el espumante lentamente para evitar perder el gas.",
+                            "Remover suavemente y añadir abundante hielo."
+                        ]
+                    }
+                }
+            },
+            "negroni": {
+                title: "Negroni Clásico",
+                category: "Aperitivos / Pre-Dinner Drinks",
+                ingredients: [
+                    { name: "Campari", quantity: "40", unit: "ml" },
+                    { name: "Martini Rosso", quantity: "40", unit: "ml" },
+                    { name: "Ginebra", quantity: "40", unit: "ml" },
+                    { name: "Cáscara de naranja", quantity: "20", unit: "g (para decorar)"},
+                    { name: "Hielo", quantity: "200", unit: "g" }
+                ],
+                process: [
+                    "En un vaso old fashioned con hielo, combinar el Campari, el Martini Rosso y la ginebra.",
+                    "Remover suavemente con una cuchara de bar hasta que esté bien frío.",
+                    "Decorar con una cáscara de naranja."
+                ]
+            },
+            "portosour": {
+                title: "Porto Sour",
+                category: "Aperitivos / Pre-Dinner Drinks",
+                ingredients: [
+                    { name: "Vino de Oporto", quantity: "50", unit: "ml" },
+                    { name: "Jarabe de azúcar", quantity: "30", unit: "ml" },
+                    { name: "Zumo de limón", quantity: "30", unit: "ml" },
+                    { name: "Clara de huevo", quantity: "5", unit: "ml" },
+                    { name: "Hielos", quantity: "200", unit: "g" }
+                ],
+                process: [
+                    "En una coctelera, combinar el vino de Oporto, el jarabe de azúcar, el zumo de limón y la clara de huevo.",
+                    "Agitar vigorosamente sin hielo (dry shake) para emulsionar la clara de huevo.",
+                    "Añadir hielo a la coctelera y agitar nuevamente hasta que esté bien frío.",
+                    "Colar la mezcla en una copa coup o vaso bajo."
+                ]
+            },
+            "mojito": {
+                title: "Mojito",
+                category: "Aperitivos / Pre-Dinner Drinks",
+                ingredients: [
+                    { name: "Ron Havana 3 años", quantity: "50", unit: "ml" },
+                    { name: "Jarabe de azúcar", quantity: "30", unit: "ml" },
+                    { name: "Zumo de lima", quantity: "40", unit: "ml" },
+                    { name: "Agua con gas", quantity: "50", unit: "ml" },
+                    { name: "Hojas de menta", quantity: "al gusto", unit: "" },
+                    { name: "Hielos", quantity: "150", unit: "g" }
+                ],
+                process: [
+                    "En un vaso alto, colocar las hojas de menta y el jarabe de azúcar. Macerar suavemente con un mortero sin romper las hojas.",
+                    "Añadir el zumo de lima y el ron.",
+                    "Llenar el vaso con abundante hielo.",
+                    "Completar con agua con gas.",
+                    "Remover suavemente y decorar con una ramita de menta y una rodaja de lima."
+                ]
+            },
+            "margarita": {
+                title: "Margarita",
+                category: "Aperitivos / Pre-Dinner Drinks",
+                ingredients: [
+                    { name: "Tequila", quantity: "50", unit: "ml" },
+                    { name: "Cointreau", quantity: "30", unit: "ml" },
+                    { name: "Zumo de limón", quantity: "25", unit: "ml" },
+                    { name: "Hielos", quantity: "150", unit: "g" },
+                    { name: "Sal", quantity: "10", unit: "g (para el borde del vaso)" }
+                ],
+                process: [
+                    "Escarchar el borde de una copa margarita con sal.",
+                    "En una coctelera con hielo, combinar el tequila, el Cointreau y el zumo de limón.",
+                    "Agitar vigorosamente hasta que esté bien frío.",
+                    "Colar la mezcla en la copa margarita escarchada, sin hielo."
+                ]
+            },
+            "gintonic": {
+                title: "Gin Tonic",
+                category: "Aperitivos / Pre-Dinner Drinks",
+                details: {
+                    gin_ventozelo: {
+                        name: "Gin Ventozelo",
+                        ingredients: [
+                            { name: "Ginebra", quantity: "50", unit: "ml" },
+                            { name: "Cáscara de limón", quantity: "10", unit: "g" },
+                            { name: "Agua tónica", quantity: "200", unit: "ml" },
+                            { name: "Hielo", quantity: "100", unit: "g" }
+                        ],
+                        process: [
+                            "Llenar un vaso de balón (o vaso alto) con hielo.",
+                            "Verter la ginebra y añadir la cáscara de limón.",
+                            "Completar con agua tónica y remover suavemente."
+                        ]
+                    },
+                    gin_sharish: {
+                        name: "Gin Sharish",
+                        ingredients: [
+                            { name: "Ginebra", quantity: "50", unit: "ml" },
+                            { name: "Cáscara de limón", quantity: "10", unit: "g" },
+                            { name: "Agua tónica", quantity: "200", unit: "ml" },
+                            { name: "Hielo", quantity: "100", unit: "g" }
+                        ],
+                        process: [
+                            "Llenar un vaso de balón (o vaso alto) con hielo.",
+                            "Verter la ginebra y añadir la cáscara de limón.",
+                            "Completar con agua tónica y remover suavemente."
+                        ]
+                    }
+                }
+            },
+            "limonada": {
+                title: "Limonada y Zumo Natural de Naranja",
+                category: "Bebidas",
+                details: {
+                    limonada: {
+                        name: "Limonada",
+                        price: "2,5€",
+                        ingredients: [
+                            { name: "Limones", quantity: "2-4", unit: "unidades" },
+                            { name: "Agua", quantity: "5", unit: "tazas" },
+                            { name: "Azúcar", quantity: "al gusto", unit: "(aprox. 80 g por 1,2 L)" },
+                            { name: "Hielo, rodajas de limón, menta (opcional)", quantity: "al gusto", unit: "" },
+                        ],
+                        process: [
+                            "Exprimir los limones hasta obtener el jugo.",
+                            "En una jarra, verter el jugo de limón, el agua fría y el azúcar.",
+                            "Revolver bien hasta que el azúcar se disuelva por completo.",
+                            "Cortar un limón en rodajas y agregar unos cuantos hielos a la limonada.",
+                            "Servir bien fría."
+                        ]
+                    },
+                    orange_juice: {
+                        name: "Zumo Natural de Naranja",
+                        price: "4€",
+                        ingredients: [
+                            { name: "Naranjas", quantity: "al gusto", unit: "" },
+                        ],
+                        process: [
+                            "Seleccionar naranjas de buena calidad para el exprimido.",
+                            "Cortar las naranjas por la mitad.",
+                            "Utilizar un exprimidor manual o eléctrico para extraer el jugo.",
+                            "Colar el jugo si se desea eliminar la pulpa.",
+                            "Servir inmediatamente en un vaso alto, sin añadir azúcar si las naranjas son dulces."
+                        ]
+                    },
+                }
+            }
+        };
+
+        const modal = document.getElementById('infoModal');
+        const modalBody = document.getElementById('modal-body');
+
+        function openModal(recipeId) {
+            currentRecipeId = recipeId;
+            const recipe = recipes[recipeId];
+            if (!recipe) return;
+
+            let priceDisplay = recipe.price ? `<p class="text-xl font-bold text-green-700 mt-2">${recipe.price}</p>` : '';
+            
+            let htmlContent = `
+                <h2 class="modal-title">${recipe.title}</h2>
+                ${priceDisplay}
+                <div class="space-y-4 text-sm text-gray-700">
+                    <div class="flex flex-wrap gap-4">
+                        <p><strong>Categoría:</strong> ${recipe.category}</p>
+                        ${recipe.yield ? `<p><strong>Rendimiento:</strong> ${recipe.yield}</p>` : ''}
+                        ${recipe.time ? `<p><strong>Tiempo:</strong> ${recipe.time}</p>` : ''}
+                    </div>
+            `;
+
+            if (recipe.ingredients && recipe.ingredients.length > 0) {
+                htmlContent += `
+                    <div class="modal-section">
+                        <h3 class="modal-section-title">Ingredientes</h3>
+                        <ul class="list-disc list-inside space-y-1" id="ingredient-list">
+                            ${recipe.ingredients.map((ing, index) => `
+                                <li class="ingredient-item flex items-center justify-between">
+                                    <label>${ing.name}</label>
+                                    <input type="text" id="ing-quantity-${index}" value="${ing.quantity}" class="text-right">
+                                    <span class="ml-2">${ing.unit}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            if (recipe.process && recipe.process.length > 0) {
+                htmlContent += `
+                    <div class="modal-section">
+                        <h3 class="modal-section-title">Proceso de Elaboración</h3>
+                        <div class="space-y-2">
+                            ${recipe.process.map((step, index) => `
+                                <div class="process-step">
+                                    <span class="step-number">${index + 1}</span>
+                                    <p class="flex-1">${step}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+                    
+            if (recipe.details) {
+                htmlContent += `
+                    <div class="modal-section">
+                        <h3 class="modal-section-title">Detalles Adicionales</h3>
+                `;
+                htmlContent += Object.keys(recipe.details).map(key => {
+                    const item = recipe.details[key];
+                    let detailsHtml = `<div class="mb-4 p-4 bg-gray-50 rounded-lg">
+                        <h4 class="font-bold text-base mb-2 text-blue-800">${item.name}</h4>`;
+                    if (item.price) detailsHtml += `<p><strong>Precio:</strong> <span class="text-green-700 font-semibold">${item.price}</span></p>`;
+                    if (item.seasoning) detailsHtml += `<p><strong>Sazonado:</strong> ${item.seasoning}</p>`;
+                    if (item.thickness) detailsHtml += `<p><strong>Grosor:</strong> ${item.thickness}</p>`;
+                    if (item.cooking_times) {
+                        detailsHtml += `<p><strong>Tiempos de cocción (aprox.):</strong></p>
+                        <ul class="list-disc list-inside ml-4">
+                            <li>Jugoso (Rare): ${item.cooking_times.rare}</li>
+                            <li>A Punto (Medium Rare): ${item.cooking_times.medium_rare}</li>
+                            ${item.cooking_times.well_done ? `<li>Cocido (Well Done): ${item.cooking_times.well_done}</li>` : ''}
+                        </ul>`;
+                    }
+                    if (item.rest_time) detailsHtml += `<p><strong>Tiempo de reposo:</strong> ${item.rest_time}</p>`;
+                    
+                    if (item.ingredients) {
+                        detailsHtml += `<p><strong>Ingredientes:</strong></p><ul class="list-disc list-inside ml-4">`;
+                        detailsHtml += item.ingredients.map((ing, index) => `
+                            <li class="ingredient-item flex items-center justify-between">
+                                <label>${ing.name}</label>
+                                <input type="text" id="details-ing-quantity-${key}-${index}" value="${ing.quantity}" class="text-right">
+                                <span class="ml-2">${ing.unit}</span>
+                            </li>
+                        `).join('');
+                        detailsHtml += `</ul>`;
+                    }
+                    if (item.process) {
+                        detailsHtml += `<p><strong>Proceso:</strong></p><div class="space-y-1 ml-4">`;
+                        detailsHtml += item.process.map((step, index) => `<div class="process-step"><span class="step-number">${index + 1}</span><p class="flex-1">${step}</p></div>`).join('');
+                        detailsHtml += `</div>`;
+                    }
+                    if (item.protocol) detailsHtml += `<p><strong>Protocolo:</strong> ${item.protocol}</p>`;
+                    if (item.table) {
+                        detailsHtml += `<div class="overflow-x-auto"><table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr>
+                                    <th class="py-2 px-4 border-b-2 border-gray-200 bg-gray-100 font-semibold">Tipo</th>
+                                    <th class="py-2 px-4 border-b-2 border-gray-200 bg-gray-100 font-semibold">Ingredientes</th>
+                                    <th class="py-2 px-4 border-b-2 border-gray-200 bg-gray-100 font-semibold">Proporciones</th>
+                                    <th class="py-2 px-4 border-b-2 border-gray-200 bg-gray-100 font-semibold">Descripción</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+                        detailsHtml += item.table.map(row => `<tr>
+                            <td class="py-2 px-4 border-b border-gray-200">${row.type}</td>
+                            <td class="py-2 px-4 border-b border-gray-200">${row.ingredients}</td>
+                            <td class="py-2 px-4 border-b border-gray-200">${row.proportions}</td>
+                            <td class="py-2 px-4 border-b border-gray-200">${row.description}</td>
+                        </tr>`).join('');
+                        detailsHtml += `</tbody></table></div>`;
+                    }
+                    detailsHtml += `</div>`;
+                    return detailsHtml;
+                }).join('');
+                htmlContent += `</div>`;
+            }
+
+            htmlContent += `</div>`;
+
+            modalBody.innerHTML = htmlContent;
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        function saveChanges() {
+            if (!currentRecipeId) return;
+            const recipe = recipes[currentRecipeId];
+            
+            if (recipe.ingredients) {
+                recipe.ingredients.forEach((ing, index) => {
+                    const input = document.getElementById(`ing-quantity-${index}`);
+                    if (input) {
+                        ing.quantity = input.value;
+                    }
+                });
+            }
+
+            if (recipe.details) {
+                Object.keys(recipe.details).forEach(key => {
+                    const item = recipe.details[key];
+                    if (item.ingredients) {
+                        item.ingredients.forEach((ing, index) => {
+                            const input = document.getElementById(`details-ing-quantity-${key}-${index}`);
+                            if (input) {
+                                ing.quantity = input.value;
+                            }
+                        });
+                    }
+                });
+            }
+            
+            closeModal();
+        }
+
+        function exportToTxt() {
+            if (!currentRecipeId) return;
+            const recipe = recipes[currentRecipeId];
+            const content = createTextContent(recipe);
+            
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `${recipe.title.replace(/ /g, '_')}_ficha_tecnica.txt`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        function exportFullHtml() {
+            const htmlContent = `<!DOCTYPE html>\n` + document.documentElement.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `mapa_conceptual_completo.html`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function createTextContent(recipe) {
+            let text = `Ficha Técnica: ${recipe.title}\n`;
+            text += `------------------------------------\n`;
+            text += `Categoría: ${recipe.category}\n`;
+            if (recipe.price) text += `Precio: ${recipe.price}\n`;
+            if (recipe.yield) text += `Rendimiento: ${recipe.yield}\n`;
+            if (recipe.time) text += `Tiempo: ${recipe.time}\n`;
+            text += `\n`;
+            
+            if (recipe.ingredients && recipe.ingredients.length > 0) {
+                text += `Ingredientes:\n`;
+                recipe.ingredients.forEach(ing => {
+                    text += `- ${ing.name}: ${ing.quantity} ${ing.unit}\n`;
+                });
+                text += `\n`;
+            }
+
+            if (recipe.process && recipe.process.length > 0) {
+                text += `Proceso de Elaboración:\n`;
+                recipe.process.forEach((step, index) => {
+                    text += `${index + 1}. ${step}\n`;
+                });
+                text += `\n`;
+            }
+            
+            if (recipe.details) {
+                text += `Detalles Adicionales:\n`;
+                Object.keys(recipe.details).forEach(key => {
+                    const item = recipe.details[key];
+                    text += `\n--- ${item.name} ---\n`;
+                    if (item.price) text += `Precio: ${item.price}\n`;
+                    if (item.seasoning) text += `Sazonado: ${item.seasoning}\n`;
+                    if (item.thickness) text += `Grosor: ${item.thickness}\n`;
+                    if (item.cooking_times) {
+                        text += `Tiempos de cocción:\n`;
+                        text += `  - Jugoso (Rare): ${item.cooking_times.rare}\n`;
+                        text += `  - A Punto (Medium Rare): ${item.cooking_times.medium_rare}\n`;
+                        if (item.cooking_times.well_done) text += `  - Cocido (Well Done): ${item.cooking_times.well_done}\n`;
+                    }
+                    if (item.rest_time) text += `Tiempo de reposo: ${item.rest_time}\n`;
+                    if (item.ingredients) {
+                        text += `Ingredientes:\n`;
+                        item.ingredients.forEach(ing => {
+                            text += `  - ${ing.name}: ${ing.quantity} ${ing.unit}\n`;
+                        });
+                    }
+                    if (item.process) {
+                        text += `Proceso:\n`;
+                        item.process.forEach((step, index) => {
+                            text += `  ${index + 1}. ${step}\n`;
+                        });
+                    }
+                });
+            }
+            
+            return text;
+        }
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        }
+    </script>
+
+
+</body></html>
